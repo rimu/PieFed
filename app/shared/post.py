@@ -520,8 +520,8 @@ def edit_post(input, post: Post, type, src, user=None, auth=None, uploaded_file=
 
         if final_ext == '.heic':
             register_heif_opener()
-        if final_ext == '.svg':
-            sanitize_svg(final_place)
+        if final_ext == '.svg' and not sanitize_svg(final_place):
+            raise Exception('SVG file failed sanitization')
 
         Image.MAX_IMAGE_PIXELS = 89478485
 
@@ -756,8 +756,8 @@ def edit_post(input, post: Post, type, src, user=None, auth=None, uploaded_file=
                     image_format = current_app.config['MEDIA_IMAGE_FORMAT']
                     image_quality = current_app.config['MEDIA_IMAGE_QUALITY']
 
-                    if final_ext == '.svg':
-                        sanitize_svg(final_place)
+                    if final_ext == '.svg' and not sanitize_svg(final_place):
+                        raise Exception('SVG file failed sanitization')
 
                     if not final_place.endswith('.svg') and not final_place.endswith('.gif') and not final_place.endswith('.avif'):
                         img = Image.open(final_place)

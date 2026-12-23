@@ -44,7 +44,7 @@ from app.utils import render_template, get_setting, request_etag_matches, return
     moderating_communities_ids, user_notes, login_required, safe_order_by, filtered_out_communities, \
     num_topics, referrer, block_honey_pot, user_pronouns, get_instance_stickies, \
     community_membership_private, favorite_communities, mimetype_from_url, check_anoobis, get_request, \
-    store_files_in_s3, calculate_rss_cache_timeout, browse_allowed_if_weak_privacy
+    store_files_in_s3, calculate_rss_cache_timeout, browse_allowed_if_weak_privacy, is_safe_redirect_url
 from app.models import Community, CommunityMember, Post, Site, User, utcnow, Topic, Instance, \
     Notification, Language, community_language, ModLog, Feed, FeedItem, CmsPage, BannedInstances, BotChallenge, \
     DefederationSubscription, IpBan
@@ -1565,7 +1565,7 @@ def anoobis():
     next = request.args.get('next')
     if next is None:
         return ''
-    if next.startswith('/') and not next.startswith('//') and not next.startswith('/\\'):   # Only allow local paths
+    if is_safe_redirect_url(next):   # Only allow local paths
         resp = make_response(render_template('anoobis.html', diff_desktop=current_app.config['ANOOBIS_DIFFICULTY_DESKTOP'],
                                              diff_mobile=current_app.config['ANOOBIS_DIFFICULTY_MOBILE']))
         resp.headers.set('Cache-Control', 'public, max-age=600')

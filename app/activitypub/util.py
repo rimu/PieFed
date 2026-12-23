@@ -1142,7 +1142,12 @@ def refresh_feed_profile_task(feed_id):
 def actor_json_to_model(activity_json, address, server):
     if 'type' not in activity_json:  # some Akkoma instances return an empty actor?! e.g. https://donotsta.re/users/april
         return None
-    if server not in activity_json['id']:
+    # compare exact hostnames - a substring match would let e.g. emmy.world pass for an id on lemmy.world
+    actor_id = activity_json.get('id')
+    if not isinstance(actor_id, str):
+        return None
+    actor_host = furl(actor_id).host
+    if not actor_host or actor_host.lower().rstrip('.') != server.lower().rstrip('.'):
         return None
     if activity_is_type(activity_json, ['Person', 'Service']):
         user = db.session.query(User).filter(User.ap_profile_id == activity_json['id'].lower()).first()

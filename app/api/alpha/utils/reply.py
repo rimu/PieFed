@@ -13,7 +13,8 @@ from app.shared.reply import vote_for_reply, bookmark_reply, remove_bookmark_rep
     delete_reply, restore_reply, report_reply, mod_remove_reply, mod_restore_reply, lock_post_reply, choose_answer, \
     unchoose_answer
 from app.utils import authorise_api_user, blocked_users, blocked_or_banned_instances, site_language_id, \
-    communities_banned_from, in_sorted_list, moderating_communities_ids, joined_communities, user_access
+    communities_banned_from, in_sorted_list, moderating_communities_ids, joined_communities, user_access, \
+    user_can_view_post, user_can_view_community, community_membership_private
 
 
 def get_reply_list(auth, data, user_details=None):
@@ -26,6 +27,20 @@ def get_reply_list(auth, data, user_details=None):
         user_id = user_details['id']
     else:
         user_id = None
+
+    # private communities are only visible to members
+    if 'post_id' in data:
+        list_post = Post.query.get(int(data['post_id']))
+        if list_post and not user_can_view_post(list_post, user_id):
+            raise Exception('Private community - membership required')
+    if 'parent_id' in data:
+        parent_reply = PostReply.query.get(int(data['parent_id']))
+        if parent_reply and not user_can_view_post(parent_reply.post, user_id):
+            raise Exception('Private community - membership required')
+    if 'community_id' in data:
+        list_community = Community.query.get(int(data['community_id']))
+        if list_community and not user_can_view_community(list_community, user_id):
+            raise Exception('Private community - membership required')
 
     # user_id: the logged in user
     # person_id: the author of the posts being requested
@@ -281,6 +296,11 @@ def get_reply_list(auth, data, user_details=None):
                 )
 
     if replies:
+        # exclude replies in private communities the user is not a member of
+        viewable_private_community_ids = community_membership_private(user_id) if user_id else []
+        replies = replies.join(Community, PostReply.community_id == Community.id).filter(
+            or_(Community.private == False, Community.id.in_(viewable_private_community_ids)))
+
         # sort == 'Relevance' handled above when query.search was executed
         if sort == 'Hot' or sort == 'Scaled':
             replies = replies.order_by(desc(PostReply.ranking)).order_by(desc(PostReply.posted_at))
@@ -418,6 +438,10 @@ def get_reply(auth, data):
     id = int(data['id'])
 
     user_id = authorise_api_user(auth) if auth else None
+
+    reply = PostReply.query.get(id)
+    if reply and not user_can_view_post(reply.post, user_id):
+        raise Exception('Private community - membership required')
 
     reply_json = reply_view(reply=id, variant=4, user_id=user_id)
     return reply_json
@@ -708,12 +732,17 @@ def post_reply_mark_as_answer(auth, data):
     user_details = authorise_api_user(auth, return_type='dict')
     user_id = user_details['id']
 
-    if answer:
-        choose_answer(reply_id, SRC_API, auth)
-    else:
-        unchoose_answer(reply_id, SRC_API, auth)
-
+    user = User.query.get(user_id)
     reply = PostReply.query.get(reply_id)
+
+    if user.is_admin_or_staff() or reply.post.user_id == user.id or reply.community.is_moderator():
+        if answer:
+            choose_answer(reply_id, SRC_API, auth)
+        else:
+            unchoose_answer(reply_id, SRC_API, auth)
+    else:
+        raise Exception('insufficient permission')
+
     recipient = user_view(user=user_id, variant=1)
     vote_effect = 0
     if in_sorted_list(user_details['upvoted_reply_ids'], reply_id):

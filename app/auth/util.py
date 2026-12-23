@@ -6,7 +6,6 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Any
 from unicodedata import normalize
-from urllib.parse import urlsplit
 
 from flask import current_app, flash, g, make_response, redirect, request, session, url_for
 from flask_babel import _
@@ -23,7 +22,8 @@ from app.email import send_verification_email
 from app.ldap_utils import sync_user_to_ldap, login_with_ldap
 from app.models import IpBan, Notification, Site, User, UserRegistration, UserTrustedDevice, utcnow, Role
 from app.utils import banned_ip_addresses, blocked_referrers, finalize_user_setup, get_request, get_setting, gibberish, \
-    ip_address, markdown_to_html, render_template, user_cookie_banned, user_ip_banned, role_access, actor_contains_blocked_words
+    ip_address, markdown_to_html, render_template, user_cookie_banned, user_ip_banned, role_access, actor_contains_blocked_words, \
+    is_safe_redirect_url
 
 
 ALPHABET = string.ascii_letters + string.digits
@@ -371,7 +371,7 @@ def render_registration_form(form):
 
 def redirect_next_page():
     next_page = request.args.get("next")
-    if not next_page or urlsplit(next_page).netloc != "":
+    if not is_safe_redirect_url(next_page):
         next_page = url_for("main.index")
     return redirect(next_page)
 
@@ -538,7 +538,7 @@ def sync_user_with_ldap(user, password):
 
 def determine_next_page():
     next_page = request.args.get("next")
-    if not next_page or urlsplit(next_page).netloc != "":
+    if not is_safe_redirect_url(next_page):
         next_page = url_for(
             "auth.filter_selection" if not current_user.finished_onboarding else "main.index"
         )

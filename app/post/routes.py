@@ -64,7 +64,7 @@ from app.utils import render_template, markdown_to_html, validation_required, \
     total_comments_on_post_and_cross_posts, approval_required, libretranslate_string, user_in_restricted_country, \
     site_language_code, block_honey_pot, joined_communities, moderating_communities, \
     instance_sticky_posts, instance_sticky_post_ids, user_access, show_reason_why_no_federation, \
-    community_membership_private, user_ip_banned, check_anoobis, emoji_filter_conditions
+    community_membership_private, user_ip_banned, check_anoobis, emoji_filter_conditions, user_can_view_post
 
 
 @login_required_if_private_instance
@@ -363,6 +363,8 @@ def post_lazy_replies(post_id, nonce):
     if request.method == 'OPTIONS':
         return ''
     post = Post.query.get_or_404(post_id)
+    if not user_can_view_post(post, current_user.id if current_user.is_authenticated else None):
+        abort(403)
     sort = request.args.get('sort', 'hot') if post.archived is None else 'hot'  # archived posts can only show comments sorted by 'hot'
     community = post.community
     user = current_user if current_user.is_authenticated else None
@@ -427,6 +429,9 @@ def post_embed(post_id):
         post = Post.query.get_or_404(post_id)
         community: Community = post.community
 
+        if not user_can_view_post(post, current_user.id if current_user.is_authenticated else None):
+            abort(403)
+
         if community.banned or post.deleted:
             if current_user.is_anonymous or not (
                     current_user.is_authenticated and (current_user.is_admin() or current_user.is_staff())):
@@ -457,6 +462,9 @@ def post_embed(post_id):
 def post_embed_code(post_id):
     post = Post.query.get_or_404(post_id)
     community = post.community
+
+    if not user_can_view_post(post, current_user.id if current_user.is_authenticated else None):
+        abort(403)
 
     # Breadcrumbs
     breadcrumbs = []
@@ -517,6 +525,8 @@ def post_embed_code(post_id):
 def post_oembed(post_id):
     with limiter.limit('10/minute'):
         post = Post.query.get_or_404(post_id)
+        if not user_can_view_post(post, current_user.id if current_user.is_authenticated else None):
+            abort(403)
         iframe_url = url_for('post.post_embed', post_id=post.id, _external=True)
         oembed = {
             "version": "1.0",
@@ -1025,7 +1035,10 @@ def post_source(post_id: int, state: str):
         post_body = markdown_to_html(_("Something went wrong and a post could not be found."))
         
         return render_template("post/_post_source_swap.html", post_body=post_body, state="hide", post_id=post_id)
-    
+
+    if not user_can_view_post(post, current_user.id):
+        abort(403)
+
     if state == "show":
         post_body = '<pre><code>' + str(escape(post.body)) + '</code></pre>'
         
@@ -1286,6 +1299,8 @@ def post_teaser_translate(post_id: int):
 @login_required
 def post_translate(post_id: int):
     post = Post.query.get_or_404(post_id)
+    if not user_can_view_post(post, current_user.id):
+        abort(403)
     if current_app.config['TRANSLATE_ENDPOINT']:
         recipient_language = get_recipient_language(current_user.id)
         source = post.language.code if post.language_id and post.language.code != 'und' else 'auto'
@@ -1304,6 +1319,8 @@ def post_translate(post_id: int):
 @login_required
 def post_reply_translate(post_reply_id: int):
     post_reply = PostReply.query.get_or_404(post_reply_id)
+    if not user_can_view_post(post_reply.post, current_user.id):
+        abort(403)
     if current_app.config['TRANSLATE_ENDPOINT']:
         recipient_language = get_recipient_language(current_user.id)
         source = post_reply.language.code if post_reply.language_id and post_reply.language.code != 'und' else 'auto'
@@ -2553,7 +2570,7 @@ def post_reply_check_ai(post_reply_id):
 @login_required
 def post_reply_choose_answer(post_reply_id):
     post_reply = PostReply.query.get(post_reply_id)
-    if current_user.is_authenticated and (current_user.is_admin_or_staff() or post_reply.user_id == current_user.id or post_reply.community.is_moderator()):
+    if current_user.is_authenticated and (current_user.is_admin_or_staff() or post_reply.post.user_id == current_user.id or post_reply.community.is_moderator()):
         choose_answer(post_reply_id, src=SRC_WEB)
         return _('Done')
     else:

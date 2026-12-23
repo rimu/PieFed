@@ -42,8 +42,8 @@ def process_upload(image_file, destination='posts', user: User | None = None):
     final_ext = file_ext.lower()  # track file extension for conversion
 
     # Sanitize SVG files to remove potentially dangerous elements
-    if final_ext == '.svg':
-        sanitize_svg(final_place)
+    if final_ext == '.svg' and not sanitize_svg(final_place):
+        raise Exception('SVG file failed sanitization')
 
     if file_ext.lower() == '.heic':
         register_heif_opener()
