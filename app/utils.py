@@ -4829,8 +4829,19 @@ def show_explore():
     return num_topics() > 0 or num_feeds() > 0
 
 
-@cache.memoize(timeout=30)
+_fediverse_domains_cache = (0.0, None)  # (expires_at, domains)
+
 def fediverse_domains():
+    global _fediverse_domains_cache
+    expires_at, domains = _fediverse_domains_cache
+    if time.monotonic() >= expires_at:
+        domains = query_fediverse_domains()
+        _fediverse_domains_cache = (time.monotonic() + 30, domains)
+    return domains
+
+
+@cache.memoize(timeout=30)
+def query_fediverse_domains():
     return [instance.domain for instance in db.session.query(Instance).filter(Instance.id != 1).all() if instance.online()]
 
 
