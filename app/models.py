@@ -1175,6 +1175,7 @@ class User(UserMixin, db.Model):
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
+        self.password_updated_at = utcnow()
 
     def check_password(self, password):
         try:

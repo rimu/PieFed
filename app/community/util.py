@@ -23,7 +23,7 @@ from app.models import Community, File, PostReply, Post, utcnow, CommunityMember
     Instance, User, Tag, CommunityFlair, CommunityThemeAllowed, Notification
 from app.utils import get_request, gibberish, ensure_directory_exists, ap_datetime, instance_banned, get_task_session, \
     store_files_in_s3, guess_mime_type, patch_db_session, instance_allowed, get_setting, scale_gif, theme_list, \
-    add_to_modlog, role_access
+    add_to_modlog, role_access, sanitize_svg
 from sqlalchemy import func, desc, text
 import os
 
@@ -575,6 +575,8 @@ def save_icon_file(icon_file, directory='communities') -> File:
     if file_ext.lower() in allowed_extensions:
         # Process the image based on file type
         if file_ext.lower() == '.svg':  # svgs don't need to be resized
+            if not sanitize_svg(final_place):
+                abort(400)
             img_width = None
             img_height = None
             thumbnail_width = None
@@ -717,6 +719,9 @@ def save_banner_file(banner_file, directory='communities') -> File:
     final_place = os.path.join(local_directory, new_filename + file_ext)
     final_place_thumbnail = os.path.join(local_directory, new_filename + '_thumbnail.webp')
     banner_file.save(final_place)
+
+    if file_ext.lower() == '.svg' and not sanitize_svg(final_place):
+        abort(400)
 
     if file_ext.lower() == '.heic':
         register_heif_opener()

@@ -23,7 +23,7 @@ from app.utils import authorise_api_user, blocked_users, blocked_communities, bl
     user_filters_home, user_filters_posts, in_sorted_list, instance_sticky_posts, instance_sticky_post_ids, \
     communities_banned_from_all_users, moderating_communities_ids_all_users, blocked_domains, SqlKeysetPagination, \
     community_membership_private, paginate_post_ids, post_ids_to_models, user_access, moderating_communities_ids, \
-    user_filters_languages
+    user_filters_languages, user_can_view_post
 from app.shared.tasks import task_selector
 
 
@@ -1539,6 +1539,9 @@ def get_post_replies(auth, data):
     else:
         post = Post.query.get(post_id)
         replies = post_replies(post, sort.lower(), user)
+
+    if post and not user_can_view_post(post, user_id):
+        raise Exception('Private community - membership required')
 
     is_user_banned_from_community = post.community_id in user_details['user_ban_community_ids'] if user_details else False
     is_user_following_community = in_sorted_list(user_details['followed_community_ids'], post.community_id) if user_details else False

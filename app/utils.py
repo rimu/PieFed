@@ -19,7 +19,7 @@ from functools import wraps, lru_cache
 from json import JSONDecodeError
 from time import sleep
 from typing import List, Tuple, Optional
-from urllib.parse import urlparse, parse_qs, urlencode
+from urllib.parse import urlparse, parse_qs, urlencode, urlsplit
 from zoneinfo import available_timezones
 import socket
 import os
@@ -302,6 +302,8 @@ def is_video_hosting_site(url: str) -> bool:
 @cache.memoize(timeout=10)
 def mime_type_using_head(url):
     # Find the mime type of a url by doing a HEAD request - this is the same as GET except only the HTTP headers are transferred
+    if is_invalid_get_request_uri(url):
+        return ''
     try:
         response = httpx_client.head(url, timeout=5)
         response.raise_for_status()  # Raise an exception for HTTP errors
@@ -3560,10 +3562,26 @@ def instance_software(domain: str):
     return instance.software.lower() if instance else ''
 
 
+def is_safe_redirect_url(url: str | None) -> bool:
+    """True only for same-origin relative paths. Rejects absolute URLs, protocol-relative //host,
+    and backslash/control-char variants (/\\host, ///host, \\\\host, /\\t/host) that browsers
+    normalize into a different origin."""
+    if not url or not url.startswith('/'):
+        return False
+    if len(url) > 1 and url[1] in ('/', '\\'):
+        return False
+    if any(c in url for c in '\t\r\n\\'):
+        return False
+    parsed = urlsplit(url)
+    if parsed.scheme or parsed.netloc:
+        return False
+    return True
+
+
 # ----------------------------------------------------------------------
 # Return contents of referrer with a fallback
 def referrer(default: str = None) -> str:
-    if request.args.get('next'):
+    if request.args.get('next') and is_safe_redirect_url(request.args.get('next')):
         return request.args.get('next')
     if request.form.get('referrer'):
         return request.form.get('referrer')
@@ -4928,6 +4946,19 @@ def community_membership_private(user_id: int) -> List[int]:
     return list(community_ids)
 
 
+def user_can_view_community(community: 'Community', user_id: int | None) -> bool:
+    """Private communities are visible only to their (non-banned) members. Anonymous callers (user_id None) are never members."""
+    if not community.private:
+        return True
+    if user_id is None:
+        return False
+    return community.id in community_membership_private(user_id)
+
+
+def user_can_view_post(post: 'Post', user_id: int | None) -> bool:
+    return user_can_view_community(post.community, user_id)
+
+
 def intlist_to_strlist(input: List[int]) -> List[str]:
     return [str(x) for x in input]
 
@@ -5074,9 +5105,10 @@ def is_invalid_get_request_uri(uri):
         if f.scheme not in ("http", "https"):
             return True
 
-        # check if host is an IP literal
+        # check if host is an IP literal (furl keeps the brackets on IPv6 literals, e.g. [::1])
+        host_for_ip_check = f.host[1:-1] if f.host.startswith('[') and f.host.endswith(']') else f.host
         try:
-            ip = ipaddress.ip_address(f.host)
+            ip = ipaddress.ip_address(host_for_ip_check)
             ips = [ip]
         except ValueError:
             # otherwise, resolve hostname and check the IP(s) associated with that.
@@ -5133,6 +5165,8 @@ def sanitize_svg(filepath: str) -> bool:
     """
     Sanitize an SVG file using py-svg-hush to remove potentially dangerous elements.
     Returns True if sanitization was successful, False otherwise.
+    On failure the file is deleted so no unsanitized content is left on disk.
+    Callers must check the return value and reject the upload on False.
     """
     try:
 
@@ -5147,6 +5181,10 @@ def sanitize_svg(filepath: str) -> bool:
         return True
     except Exception as e:
         current_app.logger.error(f"Error sanitizing SVG: {e}")
+        try:
+            os.unlink(filepath)
+        except OSError:
+            pass
         return False
 
 

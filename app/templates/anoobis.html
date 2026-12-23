@@ -118,7 +118,7 @@
                 solveProofOfWork(difficulty);
                 setCookie('anoobis3', 'ok', 1000);
                 var next = new URLSearchParams(window.location.search).get('next') || '/';
-                if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
+                if (!next.startsWith('/') || (next.length > 1 && (next[1] === '/' || next[1] === '\\')) || /[\x00-\x20\\]/.test(next)) {
                     next = '/';   // Only allow local paths
                 }
                 location.href = next;
