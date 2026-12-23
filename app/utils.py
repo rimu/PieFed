@@ -1311,7 +1311,7 @@ def first_paragraph(html):
                 first_para.text.lower().startswith('cross-posted from:'):
             if len(paragraphs) > 1:
                 second_paragraph = paragraphs[1]
-                return f'<p>{second_paragraph.text}</p>'
+                return allowlist_html(f'<p>{second_paragraph.text}</p>')
         return allowlist_html(f'<p>{first_para.text}</p>')
     else:
         return ''
