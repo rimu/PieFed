@@ -21,7 +21,7 @@ from app.utils import getmtime, gibberish, shorten_string, shorten_url, digits, 
     in_sorted_list, role_access, first_paragraph, person_link_to_href, feed_membership, html_to_text, remove_images, \
     notif_id_to_string, feed_link_to_href, get_setting, set_setting, show_explore, human_filesize, can_upload_video, \
     debug_checkpoint, compaction_level, humanize_number, round_invisible_digits, get_site_as_dict, localize_datetime, \
-    display_back_button, favorite_communities, get_event_start, blockquote_text
+    display_back_button, favorite_communities, get_event_start, blockquote_text, tag_link_to_href
 
 app = create_app()
 cli.register(app)
@@ -80,6 +80,7 @@ with app.app_context():
     app.jinja_env.filters['community_links'] = community_link_to_href
     app.jinja_env.filters['feed_links'] = feed_link_to_href
     app.jinja_env.filters['person_links'] = person_link_to_href
+    app.jinja_env.filters['tag_links'] = tag_link_to_href
     app.jinja_env.filters['shorten'] = shorten_string
     app.jinja_env.filters['shorten_url'] = shorten_url
     app.jinja_env.filters['remove_images'] = remove_images

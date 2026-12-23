@@ -114,6 +114,6 @@
     </div>
 {% else %}
     <div class="col-12 pr-0 mt-2" lang="{{ post_reply.language_code() }}">
-        {{ post_reply.body_html | community_links | feed_links | person_links | safe }}
+        {{ post_reply.body_html | community_links | feed_links | person_links | tag_links | safe }}
     </div>
 {% endif %}
