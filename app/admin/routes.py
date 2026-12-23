@@ -37,7 +37,7 @@ from app.auth.util import send_email_verification, random_token
 from app.chat.util import send_message
 from app.community.util import save_icon_file, save_banner_file, search_for_community, is_bad_name
 from app.community.routes import do_subscribe
-from app.constants import REPORT_STATE_NEW, REPORT_STATE_ESCALATED, POST_STATUS_REVIEWING, ROLE_ADMIN, SRC_WEB
+from app.constants import REPORT_STATE_NEW, REPORT_STATE_ESCALATED, POST_STATUS_REVIEWING, ROLE_ADMIN, ROLE_PERMISSIONS, SRC_WEB
 from app.email import send_registration_approved_email, send_email
 from app.models import AllowedInstances, BannedInstances, ActivityPubLog, CronJobLog, utcnow, Site, Community, \
     CommunityMember, \
@@ -2093,14 +2093,13 @@ def newsletter():
 def admin_permissions():
     form = FlaskForm()
     if request.method == 'POST':
-        permissions = db.session.execute(text('SELECT DISTINCT permission FROM "role_permission"')).fetchall()
         db.session.execute(text('DELETE FROM "role_permission"'))
         roles = [3, 4]  # 3 = Staff, 4 = Admin
         staff_user_ids = list(db.session.execute(text('SELECT user_id FROM "user_role" WHERE role_id = 3')).scalars())
-        for permission in permissions:
+        for permission in ROLE_PERMISSIONS:
             for role in roles:
-                if request.form.get(f'role_{role}_{permission[0]}'):
-                    db.session.add(RolePermission(role_id=role, permission=permission[0]))
+                if request.form.get(f'role_{role}_{permission}'):
+                    db.session.add(RolePermission(role_id=role, permission=permission))
             for staff_user_id in staff_user_ids:
                 cache.delete_memoized(user_access, permission, staff_user_id)
         db.session.commit()
@@ -2108,10 +2107,9 @@ def admin_permissions():
         flash(_('Settings saved'))
 
     roles = Role.query.filter(Role.id > 2).order_by(Role.weight).all()
-    permissions = db.session.execute(text('SELECT DISTINCT permission FROM "role_permission"')).fetchall()
 
     return render_template('admin/permissions.html', title=_('Role permissions'), roles=roles,
-                           form=form, permissions=permissions,
+                           form=form, permissions=ROLE_PERMISSIONS,
                            roles_with=roles_with('change user roles'))
 
 

@@ -83,6 +83,18 @@ NOTIF_DEFAULT = 999  # default entry
 ROLE_STAFF = 3
 ROLE_ADMIN = 4
 
+# Every permission that can be assigned to a role at /admin/permissions. When adding a new permission, add it here too.
+ROLE_PERMISSIONS = [
+    'administer all communities',
+    'administer all users',
+    'approve registrations',
+    'ban users',
+    'change instance settings',
+    'change user roles',
+    'edit cms pages',
+    'manage users',
+]
+
 DOWNVOTE_ACCEPT_NONE = -1
 DOWNVOTE_ACCEPT_ALL = 0
 DOWNVOTE_ACCEPT_MEMBERS = 2
