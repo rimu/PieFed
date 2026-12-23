@@ -134,6 +134,9 @@ def lookup(tag):
         # Tag isn't found, but display a nice page saying so
         return render_template('tag/tag_not_found.html', title=tag, tag=tag)
 
+    # Fallback to 404 if all else fails
+    abort(404)
+
 
 @bp.route('/tag/<tag>/feed', methods=['GET'])
 def show_tag_rss(tag):
