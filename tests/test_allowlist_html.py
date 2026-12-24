@@ -1,7 +1,23 @@
 import unittest
 
+import pytest
+
 from app.utils import allowlist_html, community_link_to_href, feed_link_to_href, html_to_text, person_link_to_href, \
     markdown_to_html
+
+# This creates the app context so that some functions that reference current_app don't break
+@pytest.fixture(autouse=True)
+def app_context(app):
+    original_http_protocol = app.config["HTTP_PROTOCOL"]
+    
+    # Force the http protocol to be https for running the tests
+    app.config["HTTP_PROTOCOL"] = "https"
+    try:
+        with app.app_context():
+            yield
+    finally:
+        # Reset back to original http protocol after test is complete
+        app.config["HTTP_PROTOCOL"] = original_http_protocol
 
 
 class TestAllowlistHtml(unittest.TestCase):
