@@ -340,7 +340,7 @@ LINK_PATTERN = re.compile(
 PERSON_PATTERN = re.compile(r"(?<![\/])@([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
 COMMUNITY_PATTERN = re.compile(r"(?<![\/])!([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
 FEED_PATTERN = re.compile(r"(?<![\/])~([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
-TAG_PATTERN = re.compile(r"(?<![\w/\[])(#((?=[\w]*[^\W\d_])[\w]+))", re.U)
+TAG_PATTERN = re.compile(r"(?<![\w/\[])(#((?=[\w]*[^\W\d_])[\w]{2,}))", re.U)
 
 
 # sanitise HTML using an allow list
