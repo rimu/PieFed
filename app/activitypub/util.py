@@ -38,7 +38,7 @@ from app.utils import get_request, allowlist_html, get_setting, ap_datetime, mar
     blocked_users, piefed_markdown_to_lemmy_markdown, store_files_in_s3, guess_mime_type, get_recipient_language, \
     patch_db_session, to_srgb, communities_banned_from_all_users, blocked_communities, blocked_or_banned_instances, \
     instance_community_ids, banned_instances, communities_run_by_inactive_mods, inspect_image_c2pa, can_downvote, \
-    can_upvote, activity_is_type
+    can_upvote, activity_is_type, is_invalid_get_request_uri, is_private_media_link
 
 
 def public_key():
@@ -712,7 +712,7 @@ def refresh_user_profile_task(user_id):
                             icon_entry = activity_json['icon'][-1]['url']
                         else:
                             icon_entry = None
-                        if icon_entry:
+                        if icon_entry and not is_invalid_get_request_uri(icon_entry):
                             if user.avatar_id and icon_entry != user.avatar.source_url:
                                 user.avatar.delete_from_disk()
                             if not user.avatar_id or (user.avatar_id and icon_entry != user.avatar.source_url):
@@ -722,17 +722,21 @@ def refresh_user_profile_task(user_id):
                                 avatar_changed = True
                     if 'image' in activity_json and activity_json['image'] is not None:
                         if isinstance(activity_json['image'], dict):
-                            if user.cover_id and activity_json['image']['url'] != user.cover.source_url:
+                            if user.cover_id and activity_json['image']['url'] != user.cover.source_url and \
+                                    not is_invalid_get_request_uri(activity_json['image']['url']):
                                 user.cover.delete_from_disk()
-                            if not user.cover_id or (user.cover_id and activity_json['image']['url'] != user.cover.source_url):
+                            if (not user.cover_id or activity_json['image']['url'] != user.cover.source_url) and \
+                                    not is_invalid_get_request_uri(activity_json['image']['url']):
                                 cover = File(source_url=activity_json['image']['url'])
                                 user.cover = cover
                                 session.add(cover)
                                 cover_changed = True
                         elif isinstance(activity_json['image'], list):
-                            if user.cover_id and activity_json['image'][0]['url'] != user.cover.source_url:
+                            if user.cover_id and activity_json['image'][0]['url'] != user.cover.source_url and \
+                                    not is_invalid_get_request_uri(activity_json['image'][0]['url']):
                                 user.cover.delete_from_disk()
-                            if not user.cover_id or (user.cover_id and activity_json['image'][0]['url'] != user.cover.source_url):
+                            if (not user.cover_id or activity_json['image'][0]['url'] != user.cover.source_url) and \
+                                    not is_invalid_get_request_uri(activity_json['image'][0]['url']):
                                 cover = File(source_url=activity_json['image'][0]['url'])
                                 user.cover = cover
                                 session.add(cover)
@@ -844,7 +848,7 @@ def refresh_community_profile_task(community_id, activity_json):
                             icon_entry = activity_json['icon'][-1]['url']
                         else:
                             icon_entry = None
-                        if icon_entry:
+                        if icon_entry and not is_invalid_get_request_uri(icon_entry):
                             if community.icon_id and icon_entry != community.icon.source_url:
                                 community.icon.delete_from_disk()
                             if not community.icon_id or (community.icon_id and icon_entry != community.icon.source_url):
@@ -859,7 +863,7 @@ def refresh_community_profile_task(community_id, activity_json):
                             image_entry = activity_json['image'][0]['url']
                         else:
                             image_entry = None
-                        if image_entry:
+                        if image_entry and not is_invalid_get_request_uri(image_entry):
                             if community.image_id and image_entry != community.image.source_url:
                                 community.image.delete_from_disk()
                             if not community.image_id or (community.image_id and image_entry != community.image.source_url):
@@ -1048,7 +1052,7 @@ def refresh_feed_profile_task(feed_id):
                             icon_entry = activity_json['icon'][-1]['url']
                         else:
                             icon_entry = None
-                        if icon_entry:
+                        if icon_entry and not is_invalid_get_request_uri(icon_entry):
                             if feed.icon_id and icon_entry != feed.icon.source_url:
                                 feed.icon.delete_from_disk()
                             if not feed.icon_id or (feed.icon_id and icon_entry != feed.icon.source_url):
@@ -1063,7 +1067,7 @@ def refresh_feed_profile_task(feed_id):
                             image_entry = activity_json['image'][0]['url']
                         else:
                             image_entry = None
-                        if image_entry:
+                        if image_entry and not is_invalid_get_request_uri(image_entry):
                             if feed.image_id and image_entry != feed.image.source_url:
                                 feed.image.delete_from_disk()
                             if not feed.image_id or (feed.image_id and image_entry != feed.image.source_url):
@@ -1205,20 +1209,22 @@ def actor_json_to_model(activity_json, address, server):
                 icon_entry = activity_json['icon']
             else:
                 icon_entry = None
-            if icon_entry:
+            if icon_entry and not is_invalid_get_request_uri(icon_entry):
                 avatar = File(source_url=icon_entry)
                 user.avatar = avatar
                 db.session.add(avatar)
         if 'image' in activity_json and activity_json['image'] is not None and isinstance(activity_json['image'], dict) and 'url' in activity_json['image']:
-            cover = File(source_url=activity_json['image']['url'])
-            user.cover = cover
-            db.session.add(cover)
+            if not is_invalid_get_request_uri(activity_json['image']['url']):
+                cover = File(source_url=activity_json['image']['url'])
+                user.cover = cover
+                db.session.add(cover)
         elif 'image' in activity_json and activity_json['image'] is not None \
                 and isinstance(activity_json['image'], list) \
                 and len(activity_json['image']) > 0:                    # bridgy-fed
-            cover = File(source_url=activity_json['image'][0]['url'])
-            user.cover = cover
-            db.session.add(cover)
+            if not is_invalid_get_request_uri(activity_json['image'][0]['url']):
+                cover = File(source_url=activity_json['image'][0]['url'])
+                user.cover = cover
+                db.session.add(cover)
         if 'attachment' in activity_json and isinstance(activity_json['attachment'], list):
             user.extra_fields = []
             for field_data in activity_json['attachment']:
@@ -1323,7 +1329,7 @@ def actor_json_to_model(activity_json, address, server):
                 icon_entry = activity_json['icon']
             else:
                 icon_entry = None
-            if icon_entry:
+            if icon_entry and not is_invalid_get_request_uri(icon_entry):
                 icon = File(source_url=icon_entry)
                 community.icon = icon
                 db.session.add(icon)
@@ -1334,7 +1340,7 @@ def actor_json_to_model(activity_json, address, server):
                 image_entry = activity_json['image'][0]['url']
             else:
                 image_entry = None
-            if image_entry:
+            if image_entry and not is_invalid_get_request_uri(image_entry):
                 image = File(source_url=image_entry)
                 community.image = image
                 db.session.add(image)
@@ -1472,7 +1478,7 @@ def actor_json_to_model(activity_json, address, server):
                 icon_entry = activity_json['icon']
             else:
                 icon_entry = None
-            if icon_entry:
+            if icon_entry and not is_invalid_get_request_uri(icon_entry):
                 icon = File(source_url=icon_entry)
                 feed.icon = icon
                 db.session.add(icon)
@@ -1483,7 +1489,7 @@ def actor_json_to_model(activity_json, address, server):
                 image_entry = activity_json['image'][0]['url']
             else:
                 image_entry = None
-            if image_entry:
+            if image_entry and not is_invalid_get_request_uri(image_entry):
                 image = File(source_url=image_entry)
                 feed.image = image
                 db.session.add(image)
@@ -3245,7 +3251,8 @@ def update_post_from_activity(post: Post, request_json: dict):
                     if post.image:
                         post.image.delete_from_disk()
                         old_db_entry_to_delete = post.image_id
-                    if 'image' in request_json['object']:
+                    if 'image' in request_json['object'] and \
+                            not is_invalid_get_request_uri(request_json['object']['image']['url']):
                         image = File(source_url=request_json['object']['image']['url'])
                         db.session.add(image)
                         db.session.commit()
@@ -3291,6 +3298,8 @@ def update_post_from_activity(post: Post, request_json: dict):
             if 'attachment' in request_json['object'] and isinstance(request_json['object']['attachment'],
                                                                      dict):  # Mastodon / a.gup.pe
                 new_url = request_json['object']['attachment']['url']
+            if is_private_media_link(new_url):
+                new_url = '' if old_url else old_url  # remove any existing url, otherwise leave the post as it is
             if new_url:
                 new_domain = domain_from_url(new_url)
                 if new_domain.banned:
@@ -3304,21 +3313,22 @@ def update_post_from_activity(post: Post, request_json: dict):
                     thumbnail_url, embed_url = fixup_url(new_url)
                     post.url = embed_url
                     image = None
-                    if is_image_url(new_url):
+                    if is_image_url(new_url) and not is_invalid_get_request_uri(new_url):
                         post.type = POST_TYPE_IMAGE
                         image = File(source_url=new_url)
                         if isinstance(request_json['object']['attachment'], list) and \
                                 'name' in request_json['object']['attachment'][0] and request_json['object']['attachment'][0]['name'] is not None:
                             image.alt_text = request_json['object']['attachment'][0]['name']
                     else:
-                        if 'image' in request_json['object'] and 'url' in request_json['object']['image']:
+                        if 'image' in request_json['object'] and 'url' in request_json['object']['image'] and \
+                                not is_invalid_get_request_uri(request_json['object']['image']['url']):
                             image = File(source_url=request_json['object']['image']['url'])
                         else:
                             # Let's see if we can do better than the source instance did!
                             opengraph = opengraph_parse(thumbnail_url)
                             if opengraph and (opengraph.get('og:image', '') != '' or opengraph.get('og:image:url', '') != ''):
                                 filename = opengraph.get('og:image') or opengraph.get('og:image:url')
-                                if not filename.startswith('/'):
+                                if not filename.startswith('/') and not is_invalid_get_request_uri(filename):
                                     image = File(source_url=filename, alt_text=shorten_string(opengraph.get('og:title'), 295))
                         if is_video_hosting_site(embed_url) or is_video_url(new_url):
                             post.type = POST_TYPE_VIDEO
