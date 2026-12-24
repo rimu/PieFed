@@ -10,6 +10,7 @@ import mimetypes
 import math
 import random
 import time
+import unicodedata
 import urllib
 import warnings
 from collections import defaultdict, OrderedDict
@@ -283,6 +284,16 @@ def is_video_url(url: str) -> bool:
     return any(path.endswith(extension) for extension in common_video_extensions)
 
 
+def is_private_media_link(url: str) -> bool:
+    """ Is this a video or audio link, which we'd embed in the page, that points to localhost or a private IP address? """
+    if not url:
+        return False
+    # Same patterns as the templates use to decide whether to embed a player
+    if not any(pattern in url.lower() for pattern in ('.mp4', '.webm', '.mp3', 'videos/watch')):
+        return False
+    return is_invalid_get_request_uri(url)
+
+
 def is_video_hosting_site(url: str) -> bool:
     if url is None or url == '':
         return False
@@ -509,6 +520,16 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
                 if attr not in allowed_attrs:
                     del tag[attr]
             
+            # Don't let embedded media make viewers' browsers connect to localhost or their local network
+            if is_unsafe_media_url(tag.attrs.get('src')):
+                if tag.name == 'img':
+                    tag.replace_with(tag.attrs.get('alt', ''))
+                    continue
+                elif tag.name == 'source':
+                    tag.extract()
+                    continue
+                del tag['src']
+
             # Unwrap Mastodon's hidden URL fragments
             if tag.name == 'span' and 'class' in tag.attrs and ('invisible' in tag.attrs['class'] or
                                                                 'ellipsis' in tag.attrs['class']):
@@ -5107,36 +5128,19 @@ def is_invalid_get_request_uri(uri):
 
     try:
         f = furl(uri)
-        if not f.host:
+        if not f.host or f.scheme not in ("http", "https"):
             return True
 
-        if f.host.endswith(".local"):
+        if url_has_private_host_literal(uri):
             return True
 
-        if f.scheme not in ("http", "https"):
-            return True
-
-        # check if host is an IP literal (furl keeps the brackets on IPv6 literals, e.g. [::1])
-        host_for_ip_check = f.host[1:-1] if f.host.startswith('[') and f.host.endswith(']') else f.host
+        # Resolve the hostname and check the IP(s) associated with it.
         try:
-            ip = ipaddress.ip_address(host_for_ip_check)
-            ips = [ip]
-        except ValueError:
-            # otherwise, resolve hostname and check the IP(s) associated with that.
-            # Resolution can fail transiently (a single flaky/overloaded nameserver,
-            # packet loss, UDP rate-limiting). Don't let a momentary DNS blip mark a
-            # valid peer invalid: on a resolution failure, fail open (return False)
-            # rather than treating the URI as invalid.
-            try:
-                infos = socket.getaddrinfo(f.host, None)
-            except (socket.gaierror, socket.timeout):
-                return False
+            infos = socket.getaddrinfo(f.host, None)
+        except (socket.gaierror, socket.timeout):
+            return False
 
-            ips = []
-            for info in infos:
-                sockaddr = info[4]
-                ip_str = sockaddr[0]
-                ips.append(ipaddress.ip_address(ip_str))
+        ips = [ipaddress.ip_address(info[4][0]) for info in infos]
 
         if any(not ip.is_global for ip in ips):
             return True
@@ -5145,6 +5149,52 @@ def is_invalid_get_request_uri(uri):
 
     except Exception:
         return True
+
+
+@lru_cache(maxsize=10000)
+def url_has_private_host_literal(url: str) -> bool:
+    """
+    Check for localhost urls
+    """
+    if current_app and current_app.debug:
+        return False
+    # Browsers ignore tabs and newlines in urls and treat \\ as /
+    url = re.sub(r'[\t\r\n]|^[\x00-\x20]+', '', url).strip().replace('\\', '/')
+    match = re.match(r'(?:https?:/*|//+)([^/?#]+)', url, re.IGNORECASE)
+    if not match:
+        return False  # relative url or local file path
+
+    host = match.group(1).rsplit('@', 1)[-1]
+    if host.startswith('['):
+        host = host[1:].split(']')[0]
+    else:
+        host = host.split(':')[0]
+    host = unicodedata.normalize('NFKC', urllib.parse.unquote(host)).lower().rstrip('.')
+
+    if host == 'localhost' or host.endswith(('.localhost', '.local')):
+        return True
+
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        try:
+            # Unusual IPv4 formats, e.g. 127.1, 2130706433 or 0x7f000001
+            ip = ipaddress.ip_address(socket.inet_aton(host))
+        except (OSError, ValueError):
+            return False
+    ip = getattr(ip, 'ipv4_mapped', None) or ip
+    return not ip.is_global
+
+
+def is_unsafe_media_url(url: str) -> bool:
+    """ True if embedding this url would make visitors' browsers connect to localhost or a private IP address """
+    if not url or not url_has_private_host_literal(url):
+        return False
+    if not current_app:
+        return True
+    # Development and LAN-only instances legitimately serve their own files from a private address
+    own_hosts = (current_app.config['SERVER_NAME'], current_app.config['S3_PUBLIC_URL'])
+    return urlparse(url).netloc not in [host for host in own_hosts if host]
 
 
 def sanitize_svg_bytes(svg_bytes: bytes) -> bytes:

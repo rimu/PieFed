@@ -1935,7 +1935,7 @@ class Post(db.Model):
             microblog_content_to_link, blocked_phrases, get_setting, \
             is_image_url, is_video_url, domain_from_url, opengraph_parse, shorten_string, fixup_url, \
             is_video_hosting_site, communities_banned_from, recently_upvoted_posts, blocked_users, \
-            blocked_or_banned_instances
+            blocked_or_banned_instances, is_invalid_get_request_uri, is_private_media_link
 
         microblog = False
         private = False
@@ -2045,7 +2045,8 @@ class Post(db.Model):
                 elif attachment['type'] == 'Document':
                     if 'name' in attachment:
                         alt_text = attachment['name']
-                    attached_images.append(attachment)
+                    if not is_invalid_get_request_uri(attachment.get('url')):
+                        attached_images.append(attachment)
                 elif attachment['type'] == 'Audio':  # WordPress podcast
                     post.url = attachment['url']
                     if 'name' in attachment:
@@ -2066,7 +2067,7 @@ class Post(db.Model):
                     file = File(alt_text=f.get('name'), source_url=f.get('url'))
                     db.session.add(file)
                     post.gallery.append(file)
-                if 'image' in request_json['object']:
+                if 'image' in request_json['object'] and not is_invalid_get_request_uri(request_json['object']['image']['url']):
                     image = File(source_url=request_json['object']['image']['url'])
                     db.session.add(image)
                     post.image = image
@@ -2084,10 +2085,13 @@ class Post(db.Model):
             alt_text = None
             post.url = request_json['object']['attachment']['url']
 
+        if is_private_media_link(post.url):
+            post.url = None
+
         if post.url:
             thumbnail_url, embed_url = fixup_url(post.url)
             post.url = embed_url
-            if is_image_url(post.url):
+            if is_image_url(post.url) and not is_invalid_get_request_uri(post.url):
                 post.type = constants.POST_TYPE_IMAGE
 
                 # PDQ hash of image
@@ -2112,7 +2116,7 @@ class Post(db.Model):
                 opengraph = opengraph_parse(thumbnail_url)
                 if opengraph and (opengraph.get('og:image', '') != '' or opengraph.get('og:image:url', '') != ''):
                     filename = opengraph.get('og:image') or opengraph.get('og:image:url')
-                    if not filename.startswith('/'):
+                    if not filename.startswith('/') and not is_invalid_get_request_uri(filename):
                         file = File(source_url=filename, alt_text=shorten_string(opengraph.get('og:title'), 295))
                         post.image = file
                         db.session.add(file)
@@ -2121,7 +2125,7 @@ class Post(db.Model):
                 opengraph = opengraph_parse(thumbnail_url)
                 if opengraph and (opengraph.get('og:image', '') != '' or opengraph.get('og:image:url', '') != ''):
                     filename = opengraph.get('og:image') or opengraph.get('og:image:url')
-                    if not filename.startswith('/'):
+                    if not filename.startswith('/') and not is_invalid_get_request_uri(filename):
                         filename = filename.replace('.jpg', '.720p.mp4')
                         file = File(source_url=filename, alt_text=shorten_string(opengraph.get('og:title'), 295))
                         post.image = file
@@ -2170,7 +2174,8 @@ class Post(db.Model):
                 domain.post_count += 1
                 post.domain = domain
 
-            if 'image' in request_json['object'] and post.image is None:
+            if 'image' in request_json['object'] and post.image is None and \
+                    not is_invalid_get_request_uri(request_json['object']['image']['url']):
                 image = File(source_url=request_json['object']['image']['url'])
                 db.session.add(image)
                 post.image = image
@@ -2179,7 +2184,7 @@ class Post(db.Model):
                 opengraph = opengraph_parse(thumbnail_url)
                 if opengraph and (opengraph.get('og:image', '') != '' or opengraph.get('og:image:url', '') != ''):
                     filename = opengraph.get('og:image') or opengraph.get('og:image:url')
-                    if not filename.startswith('/'):
+                    if not filename.startswith('/') and not is_invalid_get_request_uri(filename):
                         file = File(source_url=filename, alt_text=shorten_string(opengraph.get('og:title'), 295))
                         post.image = file
                         db.session.add(file)
@@ -2188,7 +2193,8 @@ class Post(db.Model):
             if request_json['object']['type'] == 'Video':
                 post.type = constants.POST_TYPE_VIDEO
                 post.url = request_json['object']['id']
-                if 'icon' in request_json['object'] and isinstance(request_json['object']['icon'], list):
+                if 'icon' in request_json['object'] and isinstance(request_json['object']['icon'], list) and \
+                        not is_invalid_get_request_uri(request_json['object']['icon'][-1]['url']):
                     icon = File(source_url=request_json['object']['icon'][-1]['url'])
                     db.session.add(icon)
                     post.image = icon
@@ -2308,7 +2314,8 @@ class Post(db.Model):
                             if 'href' in attachment_item:
                                 post.url = attachment_item['href']
                                 break
-                if 'image' in request_json['object'] and post.image is None:
+                if 'image' in request_json['object'] and post.image is None and \
+                    not is_invalid_get_request_uri(request_json['object']['image']['url']):
                     image = File(source_url=request_json['object']['image']['url'])
                     db.session.add(image)
                     post.image = image
