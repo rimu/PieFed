@@ -1,0 +1,16 @@
+<div class="d-xl-none">
+  <select class="form-control form-select navigate_on_change" name="filter_by">
+    <option value="/unclassified/{{ sort }}/bots" aria-label="{{ _('Posts by bots') }}" {{ 'selected="selected"'|safe  if view_filter == 'bots' }}>{{ _('Bots') }}</option>
+    <option value="/unclassified/{{ sort }}/reposters" aria-label="{{ _('Posts by reposters') }}" {{ 'selected="selected"'|safe  if view_filter == 'reposters' }}>{{ _('Reposters') }}</option>
+    <option value="/unclassified/{{ sort }}/all" aria-label="{{ _('No filter') }}" {{ 'selected="selected"'|safe  if view_filter == 'all' }}>{{ _('All') }}</option>
+  </select>
+</div>
+<div class="d-none d-xl-block view_filter btn-group mt-1 mb-2">
+    <a href="/unclassified/{{ sort }}/bots" class="btn {{ 'btn-primary' if view_filter == 'bots' else 'btn-outline-secondary' }}" rel="nofollow noindex" title="{{ _('Posts by bots') }}">
+      {{ _('Bots') }}
+    </a><a href="/unclassified/{{ sort }}/reposters" class="btn {{ 'btn-primary' if view_filter == 'reposters' else 'btn-outline-secondary' }}" rel="nofollow noindex" title="{{ _('Posts by reposters') }}">
+      {{ _('Reposters') }}
+    </a><a href="/unclassified/{{ sort }}/all" class="btn {{ 'btn-primary' if view_filter == 'all' else 'btn-outline-secondary' }}" rel="nofollow noindex" title="{{ _('No filter') }}">
+      {{ _('All') }}
+    </a>
+</div>

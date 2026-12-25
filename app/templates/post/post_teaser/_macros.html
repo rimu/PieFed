@@ -171,7 +171,7 @@
         </div>
     </div>
     {% endif -%}
-    {% if current_user.is_authenticated and post.type == POST_TYPE_LINK and post.author.bot and (post.cross_posts is none or len(post.cross_posts) == 0) -%}
+    {% if current_user.is_authenticated and post.type == POST_TYPE_LINK and (post.author.bot or post.author.bot_override or post.author.reposter or post.author.reposter_override) and (post.cross_posts is none or len(post.cross_posts) == 0) -%}
         <div class="post_cross_post_link">
             <a rel="nofollow" aria-label="{{ _('Cross-post') }}" href="{{ '/post/' + post.id|string + '/cross-post' }}"><span class="fe fe-cross-post"></span></a>
         </div>
@@ -184,7 +184,7 @@
     {% if not embed -%}
         <div class="post_options_link pull-right">
             {% if current_user.is_authenticated and joined_communities and post.community_id not in joined_communities and not post.is_microblog() %}
-                <a class="small join_{{ post.community.id }}" rel="nofollow"
+                <a class="teaser_join small join_{{ post.community.id }}" rel="nofollow"
                         title="{{ _('Join this community') }}"
                         aria-label="{{ _('Join this community') }}"
                         href="{{ '/community/' + post.community.link() + '/subscribe' }}"

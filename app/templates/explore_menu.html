@@ -2,7 +2,7 @@
 {% if menu_instance_feeds or menu_my_feeds or menu_subscribed_feeds -%}
     {% set something_displayed = true -%}
     <div class="communities_menu_body">
-        <h4 class="dropdown-header">{{ _('Feeds') }}</h4>
+        <h4 class="dropdown-header pt-1">{{ _('Feeds') }}</h4>
         <ul class="text-end text-lg-start">
             <li><a class="dropdown-item{% if active_child == 'public_feeds' %} active{% endif %}" href="/feeds">{{ _('Public Feeds') }}</a></li>
             {% if menu_instance_feeds -%}
@@ -34,7 +34,7 @@
 {% if menu_topics -%}
     {% set something_displayed = true -%}
     <div class="communities_menu_body" id="topics_mega_menu">
-        <h4 class="dropdown-header">{{ _('Topics') }}</h4>
+        <h4 class="dropdown-header pt-1">{{ _('Topics') }}</h4>
         <ul class="text-end text-lg-start">
             {% if menu_topics -%}
                 {% for topic_menu_item in menu_topics -%}
@@ -49,11 +49,20 @@
 {% endif -%}
 <hr>
 <div class="communities_menu_body" id="people_mega_menu">
-    <h4 class="dropdown-header">{{ _('People') }}</h4>
+    <h4 class="dropdown-header pt-1">{{ _('People') }}</h4>
     <ul class="text-end text-lg-start">
         <li><a class="dropdown-item" href="/instance/local/people">{{ _('Local') }}</a></li>
         <li><a class="dropdown-item" href="/instance/people/interesting">{{ _('Interesting') }}</a></li>
         <li><a class="dropdown-item" href="/instance/all/people">{{ _('All') }}</a></li>
         <li><a class="dropdown-item" href="/instance/add_people">{{ _('Add people') }}</a></li>
+    </ul>
+</div>
+<hr>
+<div class="communities_menu_body" id="unclassified_mega_menu">
+    <h4 class="dropdown-header pt-1">{{ _('Unclassified') }}</h4>
+    <ul class="text-end text-lg-start">
+        <li><a class="dropdown-item" href="/unclassified/new/all">{{ _('All') }}</a></li>
+        <li><a class="dropdown-item" href="/unclassified/new/bots">{{ _('RSS bots') }}</a></li>
+        <li><a class="dropdown-item" href="/unclassified/new/reposters">{{ _('Reposters') }}</a></li>
     </ul>
 </div>

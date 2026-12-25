@@ -252,6 +252,82 @@ def home_page(sort, view_filter, page, result_id, low_bandwidth, tag):
     return resp
 
 
+@bp.route('/unclassified', methods=['GET'])
+@bp.route('/unclassified/', methods=['GET'])
+@bp.route('/unclassified/<sort>', methods=['GET'])
+@bp.route('/unclassified/<sort>', methods=['GET'])
+@bp.route('/unclassified/<sort>/<view_filter>', methods=['GET'])
+@login_required
+def unclassified(sort='new', view_filter='all'):
+    page = request.args.get('page', 0, type=int)
+    low_bandwidth = request.cookies.get('low_bandwidth', '0') == '1'
+    result_id = request.args.get('result_id', gibberish(15)) if current_user.is_authenticated else None
+    page_length = 20 if low_bandwidth else current_app.config['PAGE_LENGTH']
+
+    if current_user.is_authenticated and current_user.page_length and current_user.page_length < page_length:
+        page_length = current_user.page_length
+
+    community_ids = [-2]    # Special value indicating unflassified posts
+    if view_filter == 'all':
+        community_sql = 'EXISTS (SELECT 1 FROM "user" u WHERE u.id = p.user_id AND (u.bot is true or u.bot_override is true or u.reposter is true or u.reposter_override is true))'
+    elif view_filter == 'bots':
+        community_sql = 'EXISTS (SELECT 1 FROM "user" u WHERE u.id = p.user_id AND (u.bot is true or u.bot_override is true))'
+    elif view_filter == 'reposters':
+        community_sql = 'EXISTS (SELECT 1 FROM "user" u WHERE u.id = p.user_id AND (u.reposter is true or u.reposter_override is true))'
+    else:
+        raise Exception('invalid view filter')
+
+    post_ids = get_deduped_post_ids(result_id, community_ids, sort, '',
+                                    include_following=False,
+                                    community_sql=community_sql)
+    has_next_page = len(post_ids) > page + 1 * page_length
+    post_ids = paginate_post_ids(post_ids, page, page_length=page_length)
+    posts = post_ids_to_models(post_ids, 'new')
+
+    content_filters = user_filters_home(current_user.id)
+
+    # Pagination
+    next_url = url_for('main.unclassified', page=page + 1, sort=sort, view_filter=view_filter,
+                       result_id=result_id) if has_next_page else None
+    prev_url = url_for('main.unclassified', page=page - 1, sort=sort, view_filter=view_filter,
+                       result_id=result_id) if page > 0 else None
+
+    # Voting history and ban status
+    recently_upvoted = recently_upvoted_posts(current_user.id)
+    recently_downvoted = recently_downvoted_posts(current_user.id)
+    communities_banned_from_list = communities_banned_from(current_user.id)
+
+    user_id = current_user.get_id()
+
+    resp = make_response(render_template('unclassified.html', posts=posts,
+                                         show_post_community=False, low_bandwidth=low_bandwidth,
+                                         recently_upvoted=recently_upvoted,
+                                         recently_downvoted=recently_downvoted,
+                                         communities_banned_from_list=communities_banned_from_list,
+                                         SUBSCRIPTION_PENDING=SUBSCRIPTION_PENDING,
+                                         SUBSCRIPTION_MEMBER=SUBSCRIPTION_MEMBER,
+                                         next_url=next_url, prev_url=prev_url,
+                                         title=f"{g.site.name} - {g.site.description}",
+                                         description=shorten_string(html_to_text(g.site.sidebar), 150),
+                                         content_filters=content_filters, sort=sort, view_filter=view_filter,
+                                         reported_posts=reported_posts(user_id, user_id in g.admin_ids),
+                                         user_notes=user_notes(user_id),
+                                         joined_communities=joined_or_modding_communities(user_id),
+                                         moderated_community_ids=moderating_communities_ids(user_id),
+                                         inoculation=inoculation[randint(0, len(inoculation) - 1)] if g.site.show_inoculation_block else None,
+                                         has_topics=num_topics() > 0, time=time,
+                                         user_pronouns=user_pronouns(), unclassified=True
+                                         ))
+    if current_user.is_anonymous:
+        resp.headers.set('Vary', 'Accept, Accept-Language')
+        resp.headers.set('Cache-Control', 'public, max-age=60')
+    else:
+        resp.headers.set('Vary', 'Accept, Cookie, Accept-Language')
+        resp.headers.set('Cache-Control', 'private, max-age=15, must-revalidate')
+
+    return resp
+
+
 @bp.route('/topics', methods=['GET'])
 @browse_allowed_if_weak_privacy
 def list_topics():
