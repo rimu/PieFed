@@ -366,13 +366,6 @@ div.navbar {
   display: block!important;
 }
 
-#outer_container {
-  @include breakpoint(tablet) {
-    margin-top: var(--spacing-16);
-    padding-top: var(--spacing-4);
-  }
-}
-
 form {
   .mb-3 {
     margin-bottom: var(--spacing-16);
@@ -3237,6 +3230,12 @@ form {
       font-size: 12px;
       font-size: var(--font-size-12);
     }
+}
+
+.unclassified_teaser {
+  .teaser_join {
+    display: none;
+  }
 }
 
 /* password eye */

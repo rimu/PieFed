@@ -1273,13 +1273,6 @@ div.navbar {
   display: block !important;
 }
 
-@media (min-width: 992px) {
-  #outer_container {
-    margin-top: var(--spacing-16);
-    padding-top: var(--spacing-4);
-  }
-}
-
 form .mb-3 {
   margin-bottom: var(--spacing-16);
 }
@@ -3782,6 +3775,10 @@ form h5 {
 #side_pane .list-group-item .text-muted {
   font-size: 12px;
   font-size: var(--font-size-12);
+}
+
+.unclassified_teaser .teaser_join {
+  display: none;
 }
 
 /* password eye */

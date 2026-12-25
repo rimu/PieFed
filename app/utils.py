@@ -3839,9 +3839,9 @@ def get_deduped_post_ids(result_id: str, community_ids: List[int], sort: str, ha
         if private_community_ids := community_membership_private(current_user.id):
             post_id_where.append('(c.private is false OR c.id IN :private_community_ids) ')
             params['private_community_ids'] = tuple(private_community_ids)
-        if current_user.ignore_bots == 1:
+        if current_user.ignore_bots == 1 and community_ids[0] != -2:
             post_id_where.append('p.from_bot is false ')
-        if current_user.ignore_reposters == 1:
+        if current_user.ignore_reposters == 1 and community_ids[0] != -2:
             post_id_where.append('p.from_reposter is false ')
         if current_user.hide_nsfl == 1:
             post_id_where.append('p.nsfl is false ')
@@ -3853,6 +3853,11 @@ def get_deduped_post_ids(result_id: str, community_ids: List[int], sort: str, ha
             post_id_where.append('p.ai_generated is false ')
         post_id_where.append('p.id NOT IN (SELECT hidden_post_id FROM "hidden_posts" WHERE user_id = :user_id) ')
         params['user_id'] = current_user.id
+
+        if community_ids[0] == -2:  # the unclassified page only shows link posts
+            post_id_where.append('COALESCE(cardinality(p.cross_posts), 0) = 0')
+            post_id_where.append('p.type = :post_type_link')
+            params['post_type_link'] = POST_TYPE_LINK
 
         # Language filter
         if current_user.read_language_ids and len(current_user.read_language_ids) > 0:
