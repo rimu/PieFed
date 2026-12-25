@@ -1313,6 +1313,7 @@ def admin_community_edit(community_id):
         community.description_html = markdown_to_html(form.description.data)
         community.rules = form.rules.data
         community.nsfw = form.nsfw.data
+        community.nsfl = form.nsfl.data
         community.ai_generated = form.ai_generated.data
         community.banned = form.banned.data
         community.local_only = form.local_only.data
@@ -1375,6 +1376,7 @@ def admin_community_edit(community_id):
         form.description.data = community.description
         form.rules.data = community.rules
         form.nsfw.data = community.nsfw
+        form.nsfl.data = community.nsfl
         form.ai_generated.data = community.ai_generated
         form.banned.data = community.banned
         form.local_only.data = community.local_only

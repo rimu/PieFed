@@ -147,6 +147,7 @@ class EditCommunityForm(FlaskForm):
     banner_file = FileField(_l('Banner image'))
     rules = TextAreaField(_l('Rules'))
     nsfw = BooleanField(_l('NSFW community'))
+    nsfl = BooleanField(_l('NSFL community'))
     ai_generated = BooleanField(_l('Only AI-generated content'))
     banned = BooleanField(_l('Banned - no new posts accepted'))
     local_only = BooleanField(_l('Only accept posts from current instance'))
