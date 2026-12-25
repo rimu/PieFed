@@ -1273,6 +1273,13 @@ div.navbar {
   display: block !important;
 }
 
+@media (min-width: 992px) {
+  #outer_container {
+    margin-top: var(--spacing-16);
+    padding-top: var(--spacing-4);
+  }
+}
+
 form .mb-3 {
   margin-bottom: var(--spacing-16);
 }
@@ -4197,6 +4204,12 @@ other bootstrap classes in use from Reboot Bootstrap class and other bootstrap f
 
 [data-bs-theme=dark] .dropdown-header {
   color: var(--white);
+}
+
+@media (min-width: 992px) {
+  [data-bs-theme=dark] div.navbar {
+    border-bottom: var(--border-1) solid var(--super-dark-grey);
+  }
 }
 
 .coolfieldset.expanded legend {

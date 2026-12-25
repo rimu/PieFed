@@ -366,6 +366,13 @@ div.navbar {
   display: block!important;
 }
 
+#outer_container {
+  @include breakpoint(tablet) {
+    margin-top: var(--spacing-16);
+    padding-top: var(--spacing-4);
+  }
+}
+
 form {
   .mb-3 {
     margin-bottom: var(--spacing-16);
@@ -3373,6 +3380,12 @@ div:has(> input.hide_field) {
   color: var(--white);
 }
 
+[data-bs-theme="dark"] div.navbar {
+
+  @include breakpoint(tablet) {
+    border-bottom: var(--border-1) solid var(--super-dark-grey);
+  }
+}
 
 .coolfieldset.expanded legend {
   background-color: var(--whitesmoke);
