@@ -5,10 +5,14 @@
             <span class="message_sender">
                 <a href="/u/{{ message.sender.link() }}">{{ message.sender.display_name() }}</a>:
             </span>
-            {% if message.deleted %}
+            {% if message.deleted -%}
                 <p>{{ _('Deleted by author') }}</p>
-            {% else %}
-                {{ message.body_html|remove_images|person_links|community_links|feed_links|safe }}
+            {% else -%}
+                {% if message.sender.trustworthy() -%}
+                    {{ message.body_html|remove_images|person_links|community_links|feed_links|safe }}
+                {% else -%}
+                    {{ message.body_html|person_links|community_links|feed_links|safe }}
+                {% endif -%}
             {% endif %}
         </div>
     </div>
