@@ -1498,6 +1498,79 @@ def get_post(auth, data):
     return post_json
 
 
+def get_posts(auth, data):
+    if not data or 'ids' not in data:
+        raise Exception('missing parameters for post')
+
+    post_ids = data['ids']
+
+    user_id = authorise_api_user(auth) if auth else None
+
+    # ---- Viewer-specific state (batched) ----
+    if user_id:
+        banned_from = communities_banned_from_all_users()
+        bookmarked_posts = set(db.session.execute(
+            text('SELECT post_id FROM "post_bookmark" WHERE user_id = :uid'), {'uid': user_id}).scalars())
+        post_subscriptions = set(db.session.execute(
+            text('SELECT entity_id FROM "notification_subscription" WHERE type = :type AND user_id = :uid'),
+            {'type': NOTIF_POST, 'uid': user_id}).scalars())
+        communities_moderating = moderating_communities_ids_all_users()
+        communities_joined = set(joined_or_modding_communities(user_id))
+        user_votes = get_post_votes_for_posts(user_id, post_ids)
+        unread_counts = get_post_unread_counts(user_id, post_ids)
+        read_post_set = set(get_post_interacted_at(user_id, post_ids).keys())
+        interacted_at = get_post_interacted_at(user_id, post_ids)
+        content_filters = user_filters_posts(user_id)
+    else:
+        banned_from = {}
+        bookmarked_posts = set()
+        post_subscriptions = set()
+        read_post_set = set()
+        communities_moderating = {}
+        communities_joined = set()
+        user_votes = {}
+        unread_counts = {}
+        interacted_at = {}
+        content_filters = {}
+
+    postlist = []
+
+    posts = Post.query.filter(Post.id.in_(post_ids))
+
+    # collect all unique author IDs from posts, then only get user_notes relating to them
+    author_ids = set()
+    post_ids = []
+    for post in posts:
+        author_ids.add(post.user_id)
+        post_ids.append(post.id)
+
+    if author_ids:
+        usernotes_query = db.session.execute(
+            text('SELECT target_id, body FROM "user_note" WHERE user_id = :user_id AND target_id IN :author_ids'),
+            {'user_id': user_id, 'author_ids': tuple(author_ids)}
+        ).all()
+        usernotes = {note[0]: note[1] for note in usernotes_query}
+    else:
+        usernotes = None
+
+    for post in posts:
+        # Get the pre-fetched vote, default to 0 if not found
+        my_vote = user_votes.get(post.id, 0)
+
+        postlist.append(post_view(post=post, variant=2, stub=False, user_id=user_id,
+                                  communities_moderating=communities_moderating,
+                                  banned_from=banned_from, bookmarked_posts=bookmarked_posts,
+                                  post_subscriptions=post_subscriptions, read_posts=read_post_set,
+                                  communities_joined=communities_joined, content_filters=content_filters,
+                                  usernotes=usernotes, my_vote=my_vote, unread_counts=unread_counts,
+                                  interacted_at=interacted_at))
+
+    return {
+        "posts": postlist,
+        "next_page": None
+    }
+
+
 def get_scheduled_post(auth, data):
     id = data['id']
 

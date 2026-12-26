@@ -2,6 +2,7 @@ import re
 
 from datetime import datetime
 from marshmallow import Schema, fields, validate, ValidationError, EXCLUDE, validates_schema, INCLUDE
+from webargs.fields import DelimitedList
 
 
 # Lists used in schema for validation
@@ -1425,6 +1426,10 @@ class ListPostLikesResponse(DefaultSchema):
 
 class GetPostRequest(DefaultSchema):
     id = fields.Integer(required=True)
+
+
+class GetPostsRequest(DefaultSchema):
+    ids = DelimitedList(fields.Integer, required=True)
 
 
 class GetPostResponse(DefaultSchema):
