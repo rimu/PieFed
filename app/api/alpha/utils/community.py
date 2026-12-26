@@ -151,6 +151,27 @@ def get_community(auth, data):
         raise Exception('error - unknown community. Please wait a sec and try again.')
 
 
+def get_communities(auth, data):
+    if not data or 'ids' not in data:
+        raise Exception('missing parameters for community')
+
+    community_ids = data['ids']
+
+    user_id = authorise_api_user(auth) if auth else None
+
+    communitylist = []
+
+    communities = Community.query.filter(Community.id.in_(community_ids), Community.banned == False)
+
+    for community in communities:
+        communitylist.append(community_view(community=community, variant=2, stub=False, user_id=user_id))
+
+    return {
+        "communities": communitylist,
+        "next_page": None
+    }
+
+
 def post_community_follow(auth, data):
     community_id = data['community_id']
     follow = data['follow']

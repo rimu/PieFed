@@ -865,6 +865,15 @@ class ListCommunitiesResponse(DefaultSchema):
     next_page = fields.String(allow_none=True)
 
 
+class GetCommunitiesRequest(DefaultSchema):
+    ids = DelimitedList(fields.Integer, required=True)
+
+
+class ListCommunitiesResponse2(Schema):
+    communities = fields.List(fields.Nested(CommunityView), required=True)
+    next_page = fields.String(allow_none=True)
+
+
 class FollowCommunityRequest(DefaultSchema):
     community_id = fields.Integer(required=True)
     follow = fields.Boolean(required=True)
@@ -994,6 +1003,15 @@ class GetUserResponse(DefaultSchema):
     moderates = fields.List(fields.Nested(CommunityModeratorView), required=True)
     person_view = fields.Nested(PersonView, required=True)
     posts = fields.List(fields.Nested(PostView), required=True)
+
+
+class GetUsersRequest(DefaultSchema):
+    ids = DelimitedList(fields.Integer, required=True)
+
+
+class ListUsersResponse(Schema):
+    users = fields.List(fields.Nested(PersonView), required=True)
+    next_page = fields.String(allow_none=True)
 
 
 class UserLoginRequest(DefaultSchema):
