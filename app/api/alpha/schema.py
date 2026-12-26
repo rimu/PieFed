@@ -474,6 +474,7 @@ class CommunityFlair(DefaultSchema):
     ap_id = fields.String(required=True, allow_none=True, metadata={
         "description": "Legacy tags that existed prior to 1.2 and some tags for remote communities might not have a defined ap_id",
         "format": "url"})
+    blocked = fields.Boolean(metadata={"description": "Are posts with this flair blocked by the logged in user"})
 
 
 class PostView(DefaultSchema):
@@ -648,7 +649,7 @@ class CommentView(DefaultSchema):
     creator_banned_from_community = fields.Boolean(required=True)
     creator_blocked = fields.Boolean(required=True)
     creator_is_admin = fields.Boolean(required=True)
-    creator_is_moderator = fields.Boolean(required=True) 
+    creator_is_moderator = fields.Boolean(required=True)
     post = fields.Nested(Post, required=True)
     saved = fields.Boolean(required=True)
     subscribed = fields.String(
@@ -682,7 +683,7 @@ class FeedView(DefaultSchema):
     subscriptions_count = fields.Integer(required=True)
     title = fields.String(required=True)
     updated = fields.String(required=True, validate=validate_datetime_string, metadata={"example": "2025-06-07T02:29:07.980084Z", "format": "datetime"})
-    user_id = fields.Integer(required=True, metadata={"description": "user_id of the feed creator/owner"}) 
+    user_id = fields.Integer(required=True, metadata={"description": "user_id of the feed creator/owner"})
     banner = fields.String(allow_none=True, metadata={"format": "url"})
     description = fields.String(allow_none=True, metadata={"format": "markdown"})
     description_html = fields.String(allow_none=True, metadata={"format": "html"})
@@ -766,6 +767,11 @@ class CommunityFlairDeleteRequest(DefaultSchema):
 
 class CommunityFlairDeleteResponse(GetCommunityResponse):
     pass
+
+
+class CommunityFlairBlockRequest(DefaultSchema):
+    flair_id = fields.Integer(required=True)
+    block = fields.Boolean(required=True)
 
 
 class CreateCommunityRequest(DefaultSchema):
