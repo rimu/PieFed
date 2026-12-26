@@ -119,6 +119,25 @@ def show_tag(tag):
         abort(404)
 
 
+@bp.route('/tag/<tag>/lookup', methods=['GET'])
+@login_required_if_private_instance
+def lookup(tag):
+    existing_tag = Tag.query.filter(Tag.name == tag.lower()).first()
+
+    if existing_tag:
+        # Redirect to existing tag page
+        return redirect(url_for('tag.show_tag', tag=tag))
+    elif current_user.is_anonymous:
+        # Don't let logged-out users render a complex template, just send a 404
+        abort(404)
+    else:
+        # Tag isn't found, but display a nice page saying so
+        return render_template('tag/tag_not_found.html', title=tag, tag=tag)
+
+    # Fallback to 404 if all else fails
+    abort(404)
+
+
 @bp.route('/tag/<tag>/feed', methods=['GET'])
 def show_tag_rss(tag):
     tag = Tag.query.filter(Tag.name == tag.lower()).first()

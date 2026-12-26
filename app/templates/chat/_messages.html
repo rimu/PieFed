@@ -8,7 +8,7 @@
             {% if message.deleted %}
                 <p>{{ _('Deleted by author') }}</p>
             {% else %}
-                {{ message.body_html|remove_images|person_links|community_links|feed_links|safe }}
+                {{ message.body_html|remove_images|person_links|community_links|feed_links|tag_links|safe }}
             {% endif %}
         </div>
     </div>
