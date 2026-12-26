@@ -33,14 +33,11 @@ class SiteStatsCollector:
 
     @cache.cached(timeout=60, key_prefix='metrics_site_stats')
     def _collect_stats(self):
-        from app.activitypub.util import users_total, active_month, new_users_24h, new_posts_24h, new_comments_24h, \
+        from app.activitypub.util import users_total, active_month, \
             local_posts, local_comments, local_communities, known_piefed_instances, known_threadiverse_instances
         return {
             'users_total': users_total(),
             'users_active_month': active_month(),
-            'users_new_24h': new_users_24h(),
-            'posts_new_24h': new_posts_24h(),
-            'comments_new_24h': new_comments_24h(),
             'posts_local': local_posts(),
             'comments_local': local_comments(),
             'communities_local': local_communities(),
@@ -60,12 +57,6 @@ class SiteStatsCollector:
         yield GaugeMetricFamily('piefed_users_total', 'Local verified users', value=stats['users_total'])
         yield GaugeMetricFamily('piefed_users_active_month', 'Local users active in the last month',
                                 value=stats['users_active_month'])
-        yield GaugeMetricFamily('piefed_new_users_24h', 'New local accounts created in the last 24 hours',
-                                 value=stats['users_new_24h'])
-        yield GaugeMetricFamily('piefed_new_posts_24h', 'Posts created in the last 24 hours',
-                                value=stats['posts_new_24h'])
-        yield GaugeMetricFamily('piefed_new_comments_24h', 'Comments created in the last 24 hours',
-                                value=stats['comments_new_24h'])
         yield GaugeMetricFamily('piefed_posts_local', 'Local posts', value=stats['posts_local'])
         yield GaugeMetricFamily('piefed_comments_local', 'Local comments', value=stats['comments_local'])
         yield GaugeMetricFamily('piefed_communities_local', 'Local communities', value=stats['communities_local'])

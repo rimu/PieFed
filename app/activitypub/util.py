@@ -84,32 +84,17 @@ def active_day():
         "SELECT COUNT(*) as c FROM \"user\" WHERE last_seen >= CURRENT_DATE - INTERVAL '1 day' AND ap_id is null AND verified is true AND banned is false AND deleted is false")).scalar()
 
 
-def new_users_24h():
-    return db.session.execute(text(
-        "SELECT COUNT(*) as c FROM \"user\" WHERE created >= CURRENT_DATE - INTERVAL '1 day' AND ap_id is null")).scalar()
-
-
-def new_posts_24h():
-    return db.session.execute(text(
-        "SELECT COUNT(*) as c FROM \"post\" WHERE deleted = false AND created_at >= CURRENT_DATE - INTERVAL '1 day'")).scalar()
-
-
-def new_comments_24h():
-    return db.session.execute(text(
-        "SELECT COUNT(*) as c FROM \"post_reply\" WHERE deleted = false AND created_at >= CURRENT_DATE - INTERVAL '1 day'")).scalar()
-
-
 def known_piefed_instances():
     # case-insensitive: the table contains both 'piefed' and 'PieFed' rows
     return db.session.execute(text(
-        "SELECT COUNT(*) as c FROM \"instance\" WHERE LOWER(software) = 'piefed'")).scalar()
+        "SELECT COUNT(*) as c FROM \"instance\" WHERE LOWER(software) = 'piefed' AND gone_forever = false and dormant = false")).scalar()
 
 
 def known_threadiverse_instances():
     # case-insensitive: the table contains both 'piefed' and 'PieFed' rows
     return db.session.execute(text(
         "SELECT COUNT(*) as c FROM \"instance\" WHERE LOWER(software) IN "
-        "('piefed', 'pylova', 'lemmy', 'mbin', 'friendica', 'catodon')")).scalar()
+        "('piefed', 'pylova', 'lemmy', 'mbin', 'friendica', 'catodon') AND gone_forever = false and dormant = false")).scalar()
 
 
 def local_posts():
