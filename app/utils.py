@@ -353,6 +353,7 @@ LINK_PATTERN = re.compile(
 PERSON_PATTERN = re.compile(r"(?<![\/])@([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
 COMMUNITY_PATTERN = re.compile(r"(?<![\/])!([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
 FEED_PATTERN = re.compile(r"(?<![\/])~([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
+TAG_PATTERN = re.compile(r"(?<![\w/\[])(#((?=[\w]*[^\W\d_])[\w]{2,}))", re.U)
 
 
 # sanitise HTML using an allow list
@@ -1346,6 +1347,8 @@ def community_link_to_href(link: str, server_name_override: str | None = None) -
     else:
         server_name = current_app.config['SERVER_NAME']
 
+    protocol = "https" if current_app.config["HTTP_PROTOCOL"] == "https" else "http"
+
     code_placeholder = gibberish(10)
     link_placeholder = gibberish(10)
 
@@ -1356,7 +1359,7 @@ def community_link_to_href(link: str, server_name_override: str | None = None) -
     link_snippets, link = stash_link_html(link, link_placeholder)
 
     pattern = COMMUNITY_PATTERN
-    server = r'<a href="https://' + server_name + r'/community/lookup/'
+    server = f'<a href="{protocol}://' + server_name + r'/community/lookup/'
     link = re.sub(pattern, server + r'\g<1>/\g<2>">' + r'!\g<1>@\g<2></a>', link)
 
     # Bring back the links
@@ -1374,6 +1377,8 @@ def feed_link_to_href(link: str, server_name_override: str | None = None) -> str
     else:
         server_name = current_app.config['SERVER_NAME']
 
+    protocol = "https" if current_app.config["HTTP_PROTOCOL"] == "https" else "http"
+
     code_placeholder = gibberish(10)
     link_placeholder = gibberish(10)
 
@@ -1384,7 +1389,7 @@ def feed_link_to_href(link: str, server_name_override: str | None = None) -> str
     link_snippets, link = stash_link_html(link, link_placeholder)
 
     pattern = FEED_PATTERN
-    server = r'<a href="https://' + server_name + r'/feed/lookup/'
+    server = f'<a href="{protocol}://' + server_name + r'/feed/lookup/'
     link = re.sub(pattern, server + r'\g<1>/\g<2>">' + r'~\g<1>@\g<2></a>', link)
 
     # Bring back the links
@@ -1402,6 +1407,8 @@ def person_link_to_href(link: str, server_name_override: str | None = None) -> s
     else:
         server_name = current_app.config['SERVER_NAME']
 
+    protocol = "https" if current_app.config["HTTP_PROTOCOL"] == "https" else "http"
+
     code_placeholder = gibberish(10)
     link_placeholder = gibberish(10)
 
@@ -1413,8 +1420,40 @@ def person_link_to_href(link: str, server_name_override: str | None = None) -> s
 
     # Substitute @user@instance.tld with <a> tags, but ignore if it has a preceding / or [ character
     pattern = PERSON_PATTERN
-    server = f'https://{server_name}/user/lookup/'
+    server = f"{protocol}://{server_name}/user/lookup/"
     replacement = (r'<a href="' + server + r'\g<1>/\g<2>" rel="nofollow noindex">@\g<1>@\g<2></a>')
+    link = re.sub(pattern, replacement, link)
+
+    # Bring back the links
+    link = pop_link(link_snippets=link_snippets, text=link, placeholder=link_placeholder)
+
+    # Bring back the <code> portions
+    link = pop_code(code_snippets=code_snippets, text=link, placeholder=code_placeholder)
+
+    return link
+
+
+def tag_link_to_href(link: str, server_name_override: str | None = None) -> str:
+    if server_name_override:
+        server_name = server_name_override
+    else:
+        server_name = current_app.config['SERVER_NAME']
+
+    protocol = "https" if current_app.config["HTTP_PROTOCOL"] == "https" else "http"
+
+    code_placeholder = gibberish(10)
+    link_placeholder = gibberish(10)
+
+    # Stash the <code> portions so they are not formatted
+    code_snippets, link = stash_code_html(link, code_placeholder)
+
+    # Stash the existing links so they are not formatted
+    link_snippets, link = stash_link_html(link, link_placeholder)
+
+    # Substitute #tag with <a> tags, but ignore if it has a preceding / or [ character
+    pattern = TAG_PATTERN
+    server = f'{protocol}://{server_name}/tag/'
+    replacement = (r'<a href="' + server + r'\g<2>/lookup" rel="nofollow noindex">\g<1></a>')
     link = re.sub(pattern, replacement, link)
 
     # Bring back the links

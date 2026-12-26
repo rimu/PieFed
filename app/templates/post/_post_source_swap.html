@@ -2,7 +2,7 @@
     {% if state == "show" -%}
         <div class="post_source">{{ post_body | safe }}</div>
     {% elif state == "hide" -%}
-        {{ post_body | community_links | feed_links | person_links | safe }}
+        {{ post_body | community_links | feed_links | person_links | tag_links | safe }}
     {% else -%}
         <p>{{ _("Something went wrong and a comment could not be found.") }}</p>
     {% endif -%}

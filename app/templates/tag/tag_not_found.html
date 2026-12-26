@@ -1,0 +1,36 @@
+{% if theme() != 'piefed' and file_exists('app/templates/themes/' + theme() + '/base.html') -%}
+    {% extends 'themes/' + theme() + '/base.html' -%}
+{% else -%}
+    {% extends "base.html" -%}
+{% endif -%}
+
+{% block app_content %}
+    <div class="row">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        {{ _('Tag not found - %s' % tag) }}
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <p>
+                        {{ _("No content with this tag has federated to the instance yet.") }}
+                    </p>
+                    <div class="row">
+                        <div class="col d-flex justify-content-center">
+                            <a href="{{ url_for("tag.tags") }}" class="btn btn-primary">
+                                {{ _("Browse tags") }}
+                            </a>
+                        </div>
+                        <div class="col d-flex justify-content-center">
+                            <a href="#" class="go_back btn btn-warning">
+                                {{ _('Back') }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

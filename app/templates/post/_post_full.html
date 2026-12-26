@@ -254,7 +254,7 @@
             {% endif -%}
         {% endif -%}
         <div class="post_body" lang="{{ post.language_code() }}">
-            {{ post.body_html | community_links | feed_links| person_links | safe if post.body_html and not post.deleted else '' }}
+            {{ post.body_html | community_links | feed_links| person_links | tag_links | safe if post.body_html and not post.deleted else '' }}
             {% if archive_link -%}
                 <p>
                     <a href="{{ archive_link }}" rel="nofollow ucg noindex" target="_blank">

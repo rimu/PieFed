@@ -1,7 +1,23 @@
 import unittest
 
+import pytest
+
 from app.utils import allowlist_html, community_link_to_href, feed_link_to_href, html_to_text, person_link_to_href, \
-    markdown_to_html
+    markdown_to_html, tag_link_to_href
+
+# This creates the app context so that some functions that reference current_app don't break
+@pytest.fixture(autouse=True)
+def app_context(app):
+    original_http_protocol = app.config["HTTP_PROTOCOL"]
+    
+    # Force the http protocol to be https for running the tests
+    app.config["HTTP_PROTOCOL"] = "https"
+    try:
+        with app.app_context():
+            yield
+    finally:
+        # Reset back to original http protocol after test is complete
+        app.config["HTTP_PROTOCOL"] = original_http_protocol
 
 
 class TestAllowlistHtml(unittest.TestCase):
@@ -191,6 +207,51 @@ class TestAllowlistHtml(unittest.TestCase):
         text = "https://masto.tld/@person@instance.tld/12345"
         correct_html = "https://masto.tld/@person@instance.tld/12345"
         result = person_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+    def test_tag_links(self):
+        """
+        Testing some basic functionality of auto-tag-linking.
+        """
+        text = "#testing"
+        correct_html = '<a href="https://instance.tld/tag/testing/lookup" rel="nofollow noindex">#testing</a>'
+        result = tag_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+        # All numeric tags aren't allowed
+        text = "#123"
+        correct_html = "#123"
+        result = tag_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+        # Tags can't be in the middle of a word
+        text = "test#ing"
+        correct_html = "test#ing"
+        result = tag_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+        # Punctuation isn't included in tags
+        text = "#testing."
+        correct_html = '<a href="https://instance.tld/tag/testing/lookup" rel="nofollow noindex">#testing</a>.'
+        result = tag_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+        # Hyphens stop the tag
+        text = "#test-ing"
+        correct_html = '<a href="https://instance.tld/tag/test/lookup" rel="nofollow noindex">#test</a>-ing'
+        result = tag_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+        # Don't link if following a / or [ character
+        text = "/#test [#test]"
+        correct_html = "/#test [#test]"
+        result = tag_link_to_href(text, server_name_override="instance.tld")
+        self.assertEqual(result, correct_html)
+
+        # Don't link tags if they are only a single character
+        text = "#a"
+        correct_html = "#a"
+        result = tag_link_to_href(text, server_name_override="instance.tld")
         self.assertEqual(result, correct_html)
 
     def test_enhanced_image_width_attribute(self):
