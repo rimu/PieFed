@@ -2755,17 +2755,20 @@ def finalize_user_setup(user):
         user.ap_inbox_url = f"{current_app.config['SERVER_URL']}/u/{user.user_name.lower()}/inbox"
 
     # find all notifications from this registration and mark them as read
-    unread_notification_users = db.session.scalars(
+    notification_users = db.session.scalars(
         update(Notification)
             .where(Notification.notif_type == NOTIF_REGISTRATION, Notification.author_id == user.id)
             .values({Notification.read: True})
             .returning(Notification.user_id)
     ).all()
-    db.session.execute(
-        update(User)
-            .where(User.id.in_(unread_notification_users))
-            .values({User.unread_notifications: User.unread_notifications - 1})
-    )
+    # recalculate unread counts
+    for notification_user_id in set(notification_users):
+        unread_count = Notification.query.filter_by(user_id=notification_user_id, read=False).count()
+        db.session.execute(
+            update(User)
+                .where(User.id == notification_user_id)
+                .values({User.unread_notifications: unread_count})
+        )
 
     db.session.commit()
 
