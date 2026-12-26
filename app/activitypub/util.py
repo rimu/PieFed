@@ -91,12 +91,12 @@ def new_users_24h():
 
 def new_posts_24h():
     return db.session.execute(text(
-        "SELECT COUNT(*) as c FROM \"post\" WHERE deleted is false AND created_at >= CURRENT_DATE - INTERVAL '1 day'")).scalar()
+        "SELECT COUNT(*) as c FROM \"post\" WHERE deleted = false AND created_at >= CURRENT_DATE - INTERVAL '1 day'")).scalar()
 
 
 def new_comments_24h():
     return db.session.execute(text(
-        "SELECT COUNT(*) as c FROM \"post_reply\" WHERE deleted is false AND created_at >= CURRENT_DATE - INTERVAL '1 day'")).scalar()
+        "SELECT COUNT(*) as c FROM \"post_reply\" WHERE deleted = false AND created_at >= CURRENT_DATE - INTERVAL '1 day'")).scalar()
 
 
 def known_piefed_instances():
@@ -114,12 +114,12 @@ def known_threadiverse_instances():
 
 def local_posts():
     return db.session.execute(
-        text('SELECT COUNT(*) as c FROM "post" WHERE instance_id = 1 AND deleted is false')).scalar()
+        text('SELECT COUNT(*) as c FROM "post" WHERE instance_id = 1 AND deleted = false')).scalar()
 
 
 def local_comments():
     return db.session.execute(
-        text('SELECT COUNT(*) as c FROM "post_reply" WHERE instance_id = 1 and deleted is false')).scalar()
+        text('SELECT COUNT(*) as c FROM "post_reply" WHERE instance_id = 1 and deleted = false')).scalar()
 
 
 def local_communities():
