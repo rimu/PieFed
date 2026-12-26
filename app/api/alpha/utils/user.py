@@ -87,6 +87,27 @@ def get_user(auth, data):
     return user_json
 
 
+def get_users(auth, data):
+    if not data or 'ids' not in data:
+        raise Exception('missing parameters for user')
+
+    user_ids = data['ids']
+
+    user_id = authorise_api_user(auth) if auth else None
+
+    userlist = []
+
+    users = User.query.filter(User.id.in_(user_ids), User.deleted == False)
+
+    for user in users:
+        userlist.append(user_view(user=user, variant=2, user_id=user_id))
+
+    return {
+        "users": userlist,
+        "next_page": None
+    }
+
+
 def get_user_details(auth):
     person = authorise_api_user(auth, return_type='model')
 
