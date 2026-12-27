@@ -210,7 +210,7 @@ def get_reply_list(auth, data, user_details=None):
                     where_query = f' WHERE post_id = {post_id}'
 
                 if max_depth is not None:
-                    depth_query = ' AND depth <= {max_depth}'
+                    depth_query = f' AND depth <= {max_depth}'
                 else:
                     depth_query = ''
 
