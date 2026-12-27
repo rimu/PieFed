@@ -6,8 +6,9 @@ import shutil
 import time
 
 from flask import Response, current_app, g, request, abort
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, REGISTRY, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, REGISTRY, generate_latest
 from prometheus_client.core import GaugeMetricFamily
+from prometheus_client.multiprocess import MultiProcessCollector
 
 from app import cache, celery
 from app.constants import VERSION
@@ -17,6 +18,12 @@ from app.utils import ip_address
 REQUESTS_TOTAL = Counter('piefed_http_requests_total', 'Total HTTP requests', ['method', 'path', 'status'])
 REQUEST_DURATION = Histogram('piefed_http_request_duration_seconds', 'HTTP request latency', ['method', 'path'])
 REQUESTS_IN_PROGRESS = Gauge('piefed_http_requests_in_progress', 'HTTP requests currently being served')
+
+# Custom collectors report scrape-time gauges (DB/redis/syscalls), which are identical in
+# every gunicorn worker, so they stay on their own registry. The Counter/Histogram/Gauge
+# above live on the default REGISTRY and, when PROMETHEUS_MULTIPROC_DIR is set, are
+# additionally written to per-process files and merged by MultiProcessCollector.
+CUSTOM_REGISTRY = CollectorRegistry()
 
 
 class SiteStatsCollector:
@@ -67,7 +74,7 @@ class SiteStatsCollector:
                                 value=stats['known_threadiverse_instances'])
 
 
-REGISTRY.register(SiteStatsCollector())
+CUSTOM_REGISTRY.register(SiteStatsCollector())
 
 
 class CeleryStatsCollector:
@@ -122,7 +129,7 @@ class CeleryStatsCollector:
         yield queue_depth
 
 
-REGISTRY.register(CeleryStatsCollector())
+CUSTOM_REGISTRY.register(CeleryStatsCollector())
 
 
 class CacheStatsCollector:
@@ -162,7 +169,7 @@ class CacheStatsCollector:
         yield family
 
 
-REGISTRY.register(CacheStatsCollector())
+CUSTOM_REGISTRY.register(CacheStatsCollector())
 
 
 class SystemStatsCollector:
@@ -193,7 +200,7 @@ class SystemStatsCollector:
                                 value=usage.used / usage.total * 100)
 
 
-REGISTRY.register(SystemStatsCollector())
+CUSTOM_REGISTRY.register(SystemStatsCollector())
 
 
 @bp.before_app_request
@@ -239,4 +246,14 @@ def metrics():
         if not allowed:
             abort(403)
 
-    return Response(generate_latest(REGISTRY), content_type=CONTENT_TYPE_LATEST)
+    parts = []
+    if os.environ.get('PROMETHEUS_MULTIPROC_DIR'):
+        # gunicorn runs multiple workers with separate in-process registries; merge the
+        # per-worker files so counters/histograms are summed instead of sampled per worker
+        mp_registry = CollectorRegistry()
+        MultiProcessCollector(mp_registry)
+        parts.append(generate_latest(mp_registry))
+    else:
+        parts.append(generate_latest(REGISTRY))
+    parts.append(generate_latest(CUSTOM_REGISTRY))
+    return Response(b''.join(parts), content_type=CONTENT_TYPE_LATEST)

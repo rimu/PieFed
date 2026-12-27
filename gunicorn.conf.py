@@ -29,3 +29,10 @@ else:
 max_requests_jitter = 50
 
 keepalive = 20
+
+
+def worker_exit(server, worker):
+    # workers restart every max_requests; mark their pid dead so their gauge files
+    # (PROMETHEUS_MULTIPROC_DIR) are excluded from /metrics instead of going stale
+    from prometheus_client.multiprocess import mark_process_dead
+    mark_process_dead(worker.pid)
