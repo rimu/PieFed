@@ -17,7 +17,8 @@ from app.utils import ip_address
 
 REQUESTS_TOTAL = Counter('piefed_http_requests_total', 'Total HTTP requests', ['method', 'path', 'status'])
 REQUEST_DURATION = Histogram('piefed_http_request_duration_seconds', 'HTTP request latency', ['method', 'path'])
-REQUESTS_IN_PROGRESS = Gauge('piefed_http_requests_in_progress', 'HTTP requests currently being served')
+REQUESTS_IN_PROGRESS = Gauge('piefed_http_requests_in_progress', 'HTTP requests currently being served',
+                             multiprocess_mode='livesum')
 
 # Custom collectors report scrape-time gauges (DB/redis/syscalls), which are identical in
 # every gunicorn worker, so they stay on their own registry. The Counter/Histogram/Gauge

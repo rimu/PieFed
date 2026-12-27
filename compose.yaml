@@ -91,10 +91,6 @@ services:
       - redis
     env_file:
      - ./.env.docker
-    environment:
-     - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus_multiproc
-    tmpfs:
-     - /tmp/prometheus_multiproc
     volumes:
      - ./gunicorn.conf.py:/app/gunicorn.conf.py
      - ./media/:/app/app/static/media/

@@ -1,5 +1,7 @@
 import multiprocessing
 import os
+import tempfile
+from prometheus_client.multiprocess import mark_process_dead
 
 cpu_cores = multiprocessing.cpu_count()
 
@@ -31,8 +33,11 @@ max_requests_jitter = 50
 keepalive = 20
 
 
-def worker_exit(server, worker):
-    # workers restart every max_requests; mark their pid dead so their gauge files
-    # (PROMETHEUS_MULTIPROC_DIR) are excluded from /metrics instead of going stale
-    from prometheus_client.multiprocess import mark_process_dead
+# Each worker writes its request metrics to files in this directory and /metrics adds them up.
+if 'PROMETHEUS_MULTIPROC_DIR' not in os.environ:
+    os.environ['PROMETHEUS_MULTIPROC_DIR'] = tempfile.mkdtemp(prefix='piefed_metrics_')
+
+
+def child_exit(server, worker):
+    # remove the dead worker's in-progress gauge file, for metrics.
     mark_process_dead(worker.pid)
