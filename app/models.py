@@ -690,7 +690,7 @@ class Community(db.Model):
     image = db.relationship('File', foreign_keys=[image_id], single_parent=True, cascade="all, delete-orphan")
     languages = db.relationship('Language', lazy='dynamic', secondary=community_language,
                                 backref=db.backref('communities', lazy='dynamic'))
-    flair = db.relationship('CommunityFlair', backref=db.backref('community'), cascade="all, delete-orphan")
+    flair = db.relationship('CommunityFlair', backref=db.backref('community'), cascade="all, delete-orphan", order_by='CommunityFlair.flair')
     rss_feeds = db.relationship('RssFeed', backref=db.backref('community'), cascade="all, delete-orphan")
     modlog = db.relationship('ModLog', lazy='dynamic', foreign_keys="ModLog.community_id", back_populates='community')
 
