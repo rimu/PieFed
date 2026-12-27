@@ -908,7 +908,7 @@ def hashtags_recent(content_filters):
         FROM "tag" AS t
         INNER JOIN post_tag pt ON t.id = pt.tag_id
         INNER JOIN "post" ON pt.post_id = post.id
-        WHERE post.created_at >= now() - interval '1 week'
+        WHERE post.created_at >= now() - interval '1 day'
           AND t.banned IS FALSE AND post.deleted IS FALSE {allow_nsfw}
         GROUP BY t.id
         ORDER BY pc DESC
