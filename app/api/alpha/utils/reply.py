@@ -137,7 +137,6 @@ def get_reply_list(auth, data, user_details=None):
         by_community_id = True
 
     is_creator_banned_from_community = None
-    is_creator_moderator = None
 
     # ALL REPLIES (NO FILTER)
     if not replies:
@@ -146,7 +145,6 @@ def get_reply_list(auth, data, user_details=None):
             if user_id is None and page * limit > 10000:
                 raise Exception('unknown') # deliberately vague response
 
-    add_post_in_view = True
     depth_first = False
     next_page = None
     if replies:
@@ -165,7 +163,6 @@ def get_reply_list(auth, data, user_details=None):
         if 'post_id' in data:
             replies = replies.filter_by(post_id=data['post_id'])
             add_community_in_view = False
-            add_post_in_view = False
 
         if 'max_depth' in data:
             replies = replies.filter(PostReply.depth < int(data['max_depth']))
@@ -261,7 +258,6 @@ def get_reply_list(auth, data, user_details=None):
                     replies = replies.filter(PostReply.depth <= max_depth)
 
             add_community_in_view = False
-            add_post_in_view = False
 
         if user_id:
             # filter out blocked users' comments and all their replies
@@ -359,13 +355,15 @@ def get_reply_list(auth, data, user_details=None):
         replies = [] # shouldn't happen
 
     reply_list = []
-    inner_creator_view = inner_community_view = inner_post_view = None
+    # many replies share the same creator, community and post so only build each of those once
+    creator_views = {}
+    community_views = {}
+    post_views = {}
+    community_moderator_ids = {}
     for reply in replies:
         if add_creator_in_view == False and add_community_in_view == False:
             if is_creator_banned_from_community is None:
                 is_creator_banned_from_community = reply.community_id in communities_banned_from(reply.user_id)
-            if is_creator_moderator is None:
-                is_creator_moderator = reply.community.is_moderator(reply.author)
 
         if by_liked_only == False:
             vote_effect = 0
@@ -395,6 +393,10 @@ def get_reply_list(auth, data, user_details=None):
 
         is_reply_subscribed = reply.id in user_details['subscribed_reply_ids'] if user_details else False
 
+        if reply.community_id not in community_moderator_ids:
+            community_moderator_ids[reply.community_id] = {moderator.user_id for moderator in reply.community.moderators()}
+
+        # creator, community and post are added below
         reply_json = reply_view(reply=reply, variant=3, user_id=user_id,
                                 is_user_banned_from_community=is_user_banned_from_community,
                                 is_user_following_community=is_user_following_community,
@@ -403,26 +405,26 @@ def get_reply_list(auth, data, user_details=None):
                                 vote_effect=vote_effect,
                                 is_reply_subscribed=is_reply_subscribed,
                                 is_creator_banned_from_community=is_creator_banned_from_community,
-                                is_creator_moderator=is_creator_moderator,
+                                is_creator_moderator=reply.user_id in community_moderator_ids[reply.community_id],
                                 is_creator_admin=is_creator_admin,
                                 is_user_moderator=is_user_moderator,
-                                add_creator_in_view=add_creator_in_view,
-                                add_post_in_view=add_post_in_view,
-                                add_community_in_view=add_community_in_view)
+                                add_creator_in_view=False,
+                                add_post_in_view=False,
+                                add_community_in_view=False)
 
-        if add_creator_in_view == False:
-            if inner_creator_view is None:
-                inner_creator_view = user_view(user=reply.author, variant=1, stub=True,
-                                               flair_community_id=reply.community_id, user_id=user_id)
-            reply_json['creator'] = inner_creator_view
-        if add_community_in_view == False:
-            if inner_community_view is None:
-                inner_community_view = community_view(community=reply.community, variant=1, stub=True)
-            reply_json['community'] = inner_community_view
-        if add_post_in_view == False:
-            if inner_post_view is None:
-                inner_post_view = post_view(post=reply.post, variant=1)
-            reply_json['post'] = inner_post_view
+        creator_key = (reply.user_id, reply.community_id)  # flair is different in each community
+        if creator_key not in creator_views:
+            creator_views[creator_key] = user_view(user=reply.author, variant=1, stub=True,
+                                                   flair_community_id=reply.community_id, user_id=user_id)
+        reply_json['creator'] = creator_views[creator_key]
+
+        if reply.community_id not in community_views:
+            community_views[reply.community_id] = community_view(community=reply.community, variant=1, stub=True)
+        reply_json['community'] = community_views[reply.community_id]
+
+        if reply.post_id not in post_views:
+            post_views[reply.post_id] = post_view(post=reply.post, variant=1)
+        reply_json['post'] = post_views[reply.post_id]
 
         reply_list.append(reply_json)
 
