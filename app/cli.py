@@ -1309,7 +1309,7 @@ def register(app):
                             normalized_stored_etag = normalized_stored_etag[:-len(suffix)]
                             break
 
-                # Check if content is unchanged
+                # Check if content is unchanged - if not, skip further processing
                 if normalized_new_etag and normalized_stored_etag and normalized_new_etag == normalized_stored_etag:
                     feed.next_check = utcnow() + timedelta(minutes=feed.check_frequency)
                     feed.error_count = 0
