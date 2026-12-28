@@ -1885,33 +1885,43 @@ class Post(db.Model):
         ),
         Index(
             'ix_post_feed_new',
-            desc('instance_sticky'), desc('posted_at'),
-            postgresql_where=db.text('deleted = false AND status > 0')
+            desc('posted_at'),
+            postgresql_where=db.text('private = false AND deleted = false AND status > 0 AND instance_sticky = false')
         ),
         Index(
             'ix_post_feed_hot',
-            desc('instance_sticky'), desc('ranking'), desc('posted_at'),
-            postgresql_where=db.text('deleted = false AND status > 0')
+            desc('ranking'), desc('posted_at'),
+            postgresql_where=db.text('private = false AND deleted = false AND status > 0 AND instance_sticky = false')
         ),
         Index(
             'ix_post_feed_scaled',
-            desc('instance_sticky'), desc('ranking_scaled'), desc('ranking'), desc('posted_at'),
-            postgresql_where=db.text('deleted = false AND status > 0')
+            desc('ranking_scaled'), desc('ranking'), desc('posted_at'),
+            postgresql_where=db.text('private = false AND deleted = false AND status > 0 AND instance_sticky = false')
         ),
         Index(
             'ix_post_feed_top',
             desc('posted_at'), desc('score'),
-            postgresql_where=db.text('deleted = false AND status > 0')
+            postgresql_where=db.text('private = false AND deleted = false AND status > 0 AND instance_sticky = false')
         ),
         Index(
             'ix_post_feed_active',
             desc('last_active'),
-            postgresql_where=db.text('deleted = false AND status > 0 AND last_active IS NOT NULL')
+            postgresql_where=db.text('private = false AND deleted = false AND status > 0 AND instance_sticky = false AND last_active IS NOT NULL')
         ),
         Index(
             'ix_post_feed_community',
             'community_id', desc('sticky'), desc('posted_at'),
-            postgresql_where=db.text('deleted = false AND status > 0')
+            postgresql_where=db.text('private = false AND deleted = false AND status > 0 AND instance_sticky = false')
+        ),
+        Index(
+            'ix_post_feed_community_subscribed',
+            'community_id', desc('posted_at'),
+            postgresql_where=db.text('deleted = false AND status > 0 AND instance_sticky = false')
+        ),
+        Index(
+            'ix_post_feed_community_subscribed_hot',
+            'community_id', desc('ranking'), desc('posted_at'),
+            postgresql_where=db.text('deleted = false AND status > 0 AND instance_sticky = false')
         ),
     )
 

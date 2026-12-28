@@ -141,7 +141,7 @@
                     {% endfor %}
                     </ul>
                 {% endif -%}
-                {% cache 60*5, g.locale %}
+                {% cache 60*60, g.locale %}
                     {% set active_monthly = g.site.active_monthly() -%}
                     {% if active_monthly > 100 -%}
                         <hr>
