@@ -1324,15 +1324,15 @@ def index_rss(feed_type=None):
     if request_etag_matches(current_etag):
         return return_304(current_etag, 'application/rss+xml')
 
-    if g.site.private_instance:
-        abort(404)
-
     current_user_is_authenticated = False
     user = None
     if rss_token := request.args.get('token'):
         user = User.query.filter(User.rss_token == rss_token.strip()).first()
         if user:
             current_user_is_authenticated = True
+
+    if not current_user_is_authenticated and g.site.private_instance:
+        abort(404)
 
     community_ids = [-1]
     low_quality_filter = 'AND c.low_quality is false' if current_user_is_authenticated and user.hide_low_quality else ''
