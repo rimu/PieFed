@@ -26,7 +26,10 @@ def upgrade():
         # Drop old-definition feed indexes (same names, looser predicates).
         for name in ('ix_post_feed_new', 'ix_post_feed_hot', 'ix_post_feed_scaled',
                      'ix_post_feed_top', 'ix_post_feed_active', 'ix_post_feed_community'):
-            op.drop_index(name, table_name='post', postgresql_concurrently=True)
+            try:
+                op.drop_index(name, table_name='post', postgresql_concurrently=True)
+            except:
+                pass
 
         # Tight partial indexes for anonymous/local/all feeds.
         op.create_index('ix_post_feed_new', 'post', [sa.text('posted_at DESC')],
