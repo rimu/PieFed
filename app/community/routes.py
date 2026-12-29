@@ -1206,6 +1206,7 @@ def add_post(actor, type=None):
             elif post_type == POST_TYPE_VIDEO:
                 form.video_url.data = request.args.get('link')
             form.title.data = request.args.get('title')
+            form.og_image_url.data = request.args.get('image')
 
     # empty post to pass since add_post.html extends edit_post.html
     # and that one checks for a post.image_id for editing image posts

@@ -29,7 +29,6 @@ from sqlalchemy import desc, text
 from app.main.forms import ShareLinkForm
 from app.main.util import sidebar_active_communities, sidebar_new_instances, sidebar_upcoming_events, \
     sidebar_new_communities, _base_list_communities_context, reload_url
-from app.shared.tasks.maintenance import refresh_instance_chooser
 from app.translation import LibreTranslateAPI
 from app.utils import render_template, get_setting, request_etag_matches, return_304, blocked_domains, \
     site_last_active, \
@@ -956,7 +955,7 @@ def share():
     if form.validate_on_submit():
         community = Community.query.get_or_404(form.which_community.data)
         response = make_response(redirect(url_for('community.add_post', actor=community.link(), type='link', link=url,
-                                                  title=request.args.get('title'))))
+                                                  title=request.args.get('title'), image=request.args.get('image'))))
         response.set_cookie('cross_post_community_id', str(community.id), max_age=timedelta(days=28))
         response.delete_cookie('post_title')
         response.delete_cookie('post_description')

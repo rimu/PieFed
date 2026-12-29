@@ -378,7 +378,9 @@
         <a href="javascript:(function(){
           var url = encodeURIComponent(window.location.href);
           var title = encodeURIComponent(document.title);
-          window.open('https://{{ instance_domain }}/share?url=' + url + '&title=' + title, '_blank');
+          var og = document.querySelector('meta[property=&quot;og:image&quot;]');
+          var image = og &amp;&amp; og.content ? '&amp;image=' + encodeURIComponent(new URL(og.content, window.location.href).href) : '';
+          window.open('https://{{ instance_domain }}/share?url=' + url + '&amp;title=' + title + image, '_blank');
         })();"
            title="{{ _('Drag this to your bookmarks bar') }}"
            style="cursor: grab; text-decoration: underline;">{{ _('Share on PieFed') }}</a></p>

@@ -20,7 +20,7 @@ from functools import wraps, lru_cache
 from json import JSONDecodeError
 from time import sleep
 from typing import List, Tuple, Optional
-from urllib.parse import urlparse, parse_qs, urlencode, urlsplit
+from urllib.parse import urlparse, parse_qs, urlencode, urlsplit, urljoin
 from zoneinfo import available_timezones
 import socket
 import os
@@ -146,7 +146,7 @@ def getmtime(filename):
 
 
 # do a GET request to a uri, return the result
-def get_request(uri, params=None, headers=None, max_size=2) -> httpx.Response:
+def get_request(uri, params=None, headers=None, max_size=2, head_only=False) -> httpx.Response:
     max_size = max_size * 1024 * 1024
     if is_invalid_get_request_uri(uri):
         current_app.logger.info(f"invalid get request {uri}")
@@ -167,8 +167,14 @@ def get_request(uri, params=None, headers=None, max_size=2) -> httpx.Response:
             content = bytearray()
             for chunk in response.iter_bytes(chunk_size=64 * 1024):
                 if len(content) + len(chunk) > max_size:
+                    if head_only:
+                        content.extend(chunk[:max_size - len(content)])
+                        break
                     raise httpx.StreamError(f"Response exceeds maximum size of {max_size} bytes")
+                search_from = max(0, len(content) - len(b'</head>'))    # Start searching a little before this chunk, in case </head> is split across two chunks
                 content.extend(chunk)
+                if head_only and b'</head>' in content[search_from:].lower() and b'og:' in content: # Some sites put their og: tags after </head> so only stop if some have been found
+                    break
             # Keep the decoded content available after the stream closes.
             response._content = bytes(content)
             return response
@@ -2981,8 +2987,7 @@ def url_to_thumbnail_file(filename) -> File:
     if is_invalid_get_request_uri(filename):
         return None
     try:
-        timeout = 15 if 'washingtonpost.com' in filename else 5  # Washington Post is really slow for some reason
-        response = httpx_client.get(filename, timeout=timeout)
+        response = get_request(filename, max_size=50)
     except:
         return None
 
@@ -3140,10 +3145,15 @@ def parse_page(page_url):
         "og:description"
     ]
 
-    #todo: do a head request head_request() and check content-type and size before proceeding
-
     # read the html from the page
-    response = get_request(page_url)
+    response = get_request(page_url, head_only=True)
+
+    # follow up to 3 redirects
+    for _i in range(3):
+        if not response.has_redirect_location:
+            break
+        page_url = urljoin(page_url, response.headers['Location'])
+        response = get_request(page_url, head_only=True)
 
     if response.status_code != 200:
         return False
