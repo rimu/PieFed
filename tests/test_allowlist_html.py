@@ -354,6 +354,36 @@ class TestAllowlistHtml(unittest.TestCase):
         result = allowlist_html(html, test_env={"fn_string": "fn-test"})
         self.assertNotIn('<input', result)
 
+    def test_nested_spoiler_fallback(self):
+        """Preserve the legacy fallback when nested spoilers reach the allowlist."""
+        html = '::: spoiler First\n::: spoiler Second\nbody\n:::\n:::'
+        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
+        target_html = ('<details><summary>First</summary><div class="spoiler_block"><p>'
+                       '::: spoiler Second\nbody</p></div></details>\n:::')
+        self.assertEqual(target_html, result)
+
+    def test_spoiler_html_delimiters(self):
+        """Preserve paragraph delimiters around spoiler titles and bodies."""
+        html = '::: spoiler Title</p>body<p>:::'
+        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
+        target_html = ('<details><summary>Title</summary><div class="spoiler_block">'
+                       '<p>body</p></div></details>')
+        self.assertEqual(target_html, result)
+
+    def test_unclosed_spoilers_remain_unchanged(self):
+        """Unclosed inline-prefix spoilers must not consume or reorder the input."""
+        html = 'a ::: spoiler x\n' * 100
+        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
+        self.assertEqual(html, result)
+
+    def test_multiple_and_unclosed_ruby(self):
+        """Preserve multiple Ruby substitutions and unmatched opening delimiters."""
+        result = allowlist_html('{a|b} and {c|d}', test_env={'fn_string': 'fn-test'})
+        target_html = ('<ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby> and '
+                       '<ruby>c<rp>(</rp><rt>d</rt><rp>)</rp></ruby>')
+        self.assertEqual(target_html, result)
+        self.assertEqual('{a|', allowlist_html('{a|', test_env={'fn_string': 'fn-test'}))
+
 
 if __name__ == '__main__':
     unittest.main()

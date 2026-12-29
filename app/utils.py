@@ -368,6 +368,86 @@ FEED_PATTERN = re.compile(r"(?<![\/])~([a-zA-Z0-9_.-]*)@([a-zA-Z0-9_.-]*)\b")
 TAG_PATTERN = re.compile(r"(?<![\w/\[])(#((?=[\w]*[^\W\d_])[\w]{2,}))", re.U)
 
 
+SPOILER_TITLE_DELIMITER = re.compile(r'\n|</p>')
+SPOILER_BODY_DELIMITER = re.compile(r'\n:::|<p>:::')
+
+
+def _replace_ruby_markdown(text):
+    def replace_line(line):
+        result = []
+        last = 0
+        search_from = 0
+        while True:
+            start = line.find('{', search_from)
+            if start < 0:
+                break
+            # A later successful match would also be reachable from this earlier '{'.
+            # If this opening fails, no later opening in the line can succeed.
+            # Both captures must be non-empty, hence the extra character after each delimiter.
+            pipe = line.find('|', start + 2)
+            if pipe < 0:
+                break
+            end = line.find('}', pipe + 2)
+            if end < 0:
+                break
+            result.append(line[last:start])
+            result.append('<ruby>' + line[start + 1:pipe] + '<rp>(</rp><rt>' +
+                          line[pipe + 1:end] + '</rt><rp>)</rp></ruby>')
+            last = end + 1
+            search_from = end + 1
+        result.append(line[last:])
+        return ''.join(result)
+
+    return '\n'.join(replace_line(line) for line in text.split('\n'))
+
+
+def _replace_spoiler_markdown(text):
+    result = []
+    last = 0
+    search_from = 0
+    length = len(text)
+    while True:
+        start = text.find(':::', search_from)
+        if start < 0:
+            break
+        position = start + 3
+        while position < length and text[position].isspace():
+            position += 1
+        if not text.startswith('spoiler', position):
+            search_from = start + 1
+            continue
+        position += len('spoiler')
+        if position >= length or not text[position].isspace():
+            search_from = start + 1
+            continue
+        while position < length and text[position].isspace():
+            position += 1
+        if position >= length:
+            break
+
+        title_start = position
+        # Later openings start later and cannot find delimiters this opening could not find.
+        title_delimiter = SPOILER_TITLE_DELIMITER.search(text, title_start + 2)
+        if title_delimiter is None:
+            break
+        title_end = title_delimiter.start()
+        body_start = title_delimiter.end()
+        body_delimiter = SPOILER_BODY_DELIMITER.search(text, body_start + 1)
+        if body_delimiter is None:
+            break
+        body_end = body_delimiter.start()
+        match_end = body_delimiter.end()
+
+        result.append(text[last:start])
+        result.append('<details><summary>' + text[title_start:title_end] +
+                      '</summary><div class="spoiler_block"><p>' +
+                      text[body_start:body_end] + '</p></div></details>')
+        last = match_end
+        search_from = match_end
+    result.append(text[last:])
+    return ''.join(result)
+
+
 # sanitise HTML using an allow list
 def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
     # RUN THE TESTS in tests/test_allowlist_html.py whenever you alter this function, it's fragile and bugs are hard to spot.
@@ -393,8 +473,7 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
     # replace lemmy's spoiler markdown left in HTML
     clean_html = clean_html.replace('<h2>:::</h2>',
                                     '<p>:::</p>')  # this is needed for lemmy.world/c/hardware's sidebar, for some reason.
-    re_spoiler = re.compile(r':{3}\s*?spoiler\s+?(\S.+?)(?:\n|</p>)(.+?)(?:\n|<p>):{3}', re.S)
-    clean_html = re_spoiler.sub(r'<details><summary>\1</summary><div class="spoiler_block"><p>\2</p></div></details>', clean_html)
+    clean_html = _replace_spoiler_markdown(clean_html)
 
     # replace strikethough markdown left in HTML
     re_strikethough = re.compile(r'~~(.*)~~')
@@ -432,8 +511,7 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
                                        clean_html)
 
     # replace ruby markdown like {漢字|かんじ}
-    re_ruby = re.compile(r'\{(.+?)\|(.+?)\}')
-    clean_html = re_ruby.sub(r'<ruby>\1<rp>(</rp><rt>\2</rt><rp>)</rp></ruby>', clean_html)
+    clean_html = _replace_ruby_markdown(clean_html)
 
     # replace :emoji: with images
     emoji_replacements, pattern = get_emoji_pattern() if test_env is False else (None, None)

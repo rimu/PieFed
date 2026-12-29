@@ -448,6 +448,39 @@ And if you want to add your score to the database to help your fellow Bookworms 
         target_html = '<p><em><strong>This</strong></em> is <em><strong>bold and italics</strong></em>.</p>\n'
         self.assertEqual(target_html, result)
     
+    def test_ruby(self):
+        """Preserve the existing ruby markdown rendering behaviour."""
+        cases = [
+            (
+                "{漢字|かんじ}",
+                "<p><ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby></p>\n",
+            ),
+            (
+                "{a|b|c}",
+                "<p><ruby>a<rp>(</rp><rt>b|c</rt><rp>)</rp></ruby></p>\n",
+            ),
+            (
+                "{a{b|c}",
+                "<p><ruby>a{b<rp>(</rp><rt>c</rt><rp>)</rp></ruby></p>\n",
+            ),
+            (
+                "{a|b{c}",
+                "<p><ruby>a<rp>(</rp><rt>b{c</rt><rp>)</rp></ruby></p>\n",
+            ),
+            (
+                "{a\nb|c}",
+                "<p>{a\nb|c}</p>\n",
+            ),
+            (
+                "{a|b\nc}",
+                "<p>{a|b\nc}</p>\n",
+            ),
+        ]
+        for markdown, target_html in cases:
+            with self.subTest(markdown=markdown):
+                result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+                self.assertEqual(target_html, result)
+
     def test_spoiler_blocks(self):
         """Test various functionality with spoiler blocks."""
 
