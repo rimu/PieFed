@@ -1927,7 +1927,7 @@ def register(app):
             print('Pulling in the lemmyverse data ...')
             community_json = None
             try:
-                resp = get_request('https://data.lemmyverse.net/data/community.full.json')
+                resp = get_request('https://data.lemmyverse.net/data/community.full.json', max_size=30)
                 try:
                     if resp.status_code == 200:
                         community_json = resp.json()
@@ -1992,7 +1992,7 @@ def register(app):
 
             print('Getting disposable email domain list...')
             try:
-                resp = get_request('https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt')
+                resp = get_request('https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt', max_size=100)
                 try:
                     if resp.status_code == 200:
                         ensure_directory_exists('app/static/tmp')

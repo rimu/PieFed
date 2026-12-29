@@ -146,7 +146,8 @@ def getmtime(filename):
 
 
 # do a GET request to a uri, return the result
-def get_request(uri, params=None, headers=None) -> httpx.Response:
+def get_request(uri, params=None, headers=None, max_size=2) -> httpx.Response:
+    max_size = max_size * 1024 * 1024
     if is_invalid_get_request_uri(uri):
         current_app.logger.info(f"invalid get request {uri}")
         raise httpx.HTTPError("HTTPError: invalid uri") from None
@@ -159,24 +160,35 @@ def get_request(uri, params=None, headers=None) -> httpx.Response:
         payload_str = urllib.parse.urlencode(params, safe=':@')
     else:
         payload_str = urllib.parse.urlencode(params) if params else None
+
+    def fetch(request_timeout):
+        with httpx_client.stream('GET', uri, params=payload_str, headers=headers, timeout=request_timeout,
+                                 follow_redirects=False) as response:
+            content = bytearray()
+            for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                if len(content) + len(chunk) > max_size:
+                    raise httpx.StreamError(f"Response exceeds maximum size of {max_size} bytes")
+                content.extend(chunk)
+            # Keep the decoded content available after the stream closes.
+            response._content = bytes(content)
+            return response
+
     try:
-        response = httpx_client.get(uri, params=payload_str, headers=headers, timeout=timeout, follow_redirects=False)
+        response = fetch(timeout)
     except ValueError as ex:
         # Convert to a more generic error we handle
         raise httpx.HTTPError(f"HTTPError: {str(ex)}") from None
     except httpx.ReadError as connection_error:
         try:  # retry, this time with a longer timeout
             sleep(random.randint(3, 10))
-            response = httpx_client.get(uri, params=payload_str, headers=headers, timeout=timeout * 2,
-                                        follow_redirects=False)
+            response = fetch(timeout * 2)
         except Exception as e:
             current_app.logger.info(f"{uri} {connection_error}")
             raise httpx_client.ReadError(f"HTTPReadError: {str(e)}") from connection_error
     except httpx.HTTPError as read_timeout:
         try:  # retry, this time with a longer timeout
             sleep(random.randint(3, 10))
-            response = httpx_client.get(uri, params=payload_str, headers=headers, timeout=timeout * 2,
-                                        follow_redirects=False)
+            response = fetch(timeout * 2)
         except Exception as e:
             current_app.logger.info(f"{uri} {read_timeout}")
             raise httpx.HTTPError(f"HTTPError: {str(e)}") from read_timeout
@@ -3600,7 +3612,7 @@ def retrieve_defederation_list(domain: str) -> List[str]:
     software = instance_software(domain)
     if software == 'lemmy' or software == 'piefed' or software == 'pylova':
         try:
-            response = get_request(f'https://{domain}/api/v3/federated_instances')
+            response = get_request(f'https://{domain}/api/v3/federated_instances', max_size=10)
         except:
             response = None
         if response and response.status_code == 200:
@@ -4275,7 +4287,7 @@ def filtered_out_communities(user: User) -> List[int]:
 def retrieve_image_hash(image_url):
     def fetch_hash(retries_left):
         try:
-            response = get_request(current_app.config['IMAGE_HASHING_ENDPOINT'], {'image_url': image_url})
+            response = get_request(current_app.config['IMAGE_HASHING_ENDPOINT'], {'image_url': image_url}, max_size=50)
             if response.status_code == 200:
                 result = response.json()
                 if result.get('quality', 0) >= 70:

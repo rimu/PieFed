@@ -1600,7 +1600,7 @@ def make_image_sizes_async(file_id, thumbnail_width, medium_width, directory, to
                     if file.source_url.endswith('.gif') or file.source_url.endswith('.avif'):    # don't resize gifs or avifs, it breaks their animation
                         return
                     try:
-                        source_image_response = get_request(file.source_url)
+                        source_image_response = get_request(file.source_url, max_size=50)
                     except:
                         pass
                     else:
@@ -1612,7 +1612,7 @@ def make_image_sizes_async(file_id, thumbnail_width, medium_width, directory, to
                             query_params = parse_qs(parsed_url.query)
                             if 'url' in query_params:
                                 url_value = query_params['url'][0]
-                                source_image_response = get_request(url_value)
+                                source_image_response = get_request(url_value, max_size=50)
                             else:
                                 source_image_response = None
                         if source_image_response and source_image_response.status_code == 200:

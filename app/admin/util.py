@@ -238,7 +238,7 @@ def move_community_images_to_here(community_id):
                                 # download the image to app/static/tmp
                                 try:
                                     # Download the image
-                                    response = get_request(post.image.source_url)
+                                    response = get_request(post.image.source_url, max_size=50)
                                     if response.status_code == 200:
                                         content_type = response.headers.get('content-type')
                                         if content_type and content_type.startswith('image'):
@@ -300,7 +300,7 @@ def move_community_images_to_here(community_id):
                                 # Download the image to app/static/tmp, then move to app/static/media
                                 try:
                                     # Download the image
-                                    response = get_request(post.image.source_url)
+                                    response = get_request(post.image.source_url, max_size=50)
                                     if response.status_code == 200:
                                         content_type = response.headers.get('content-type')
                                         if content_type and content_type.startswith('image'):

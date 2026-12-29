@@ -97,7 +97,7 @@ upload_endpoints = {
 
 @app.before_request
 def before_request():
-    if request.endpoint in upload_endpoints:
+    if request.endpoint in upload_endpoints:    # the default maximum size of a request is set in config.py but we need to increase it for some routes.
         request.max_content_length = 100 * 1024 * 1024
 
     # Handle CORS preflight requests for all routes
