@@ -87,8 +87,19 @@ with app.app_context():
     app.jinja_env.filters["human_filesize"] = human_filesize
     app.jinja_env.filters["blockquote_text"] = blockquote_text
 
+upload_endpoints = {
+    'Upload.post_alpha_upload_image',
+    'Upload.post_alpha_upload_user_image',
+    'community.add_post',
+    'post.post_edit',
+}
+
+
 @app.before_request
 def before_request():
+    if request.endpoint in upload_endpoints:
+        request.max_content_length = 100 * 1024 * 1024
+
     # Handle CORS preflight requests for all routes
     if request.method == 'OPTIONS':
         response = flask.make_response('', 200)

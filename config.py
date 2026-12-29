@@ -222,3 +222,5 @@ class Config(object):
     ENABLE_METRICS = os.environ.get('ENABLE_METRICS') or False
 
     METRICS_ALLOWED_IPS = os.environ.get('METRICS_ALLOWED_IPS') or ''
+
+    MAX_CONTENT_LENGTH = int(os.environ.get('MAX_CONTENT_LENGTH') or 2 * 1024 * 1024)
