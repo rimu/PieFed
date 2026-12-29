@@ -1995,11 +1995,9 @@ def blocked_phrases() -> List[str]:
     if site.blocked_phrases:
         blocked_phrases = []
         for phrase in site.blocked_phrases.split('\n'):
-            if phrase != '':
-                if phrase.endswith('\r'):
-                    blocked_phrases.append(phrase[:-1])
-                else:
-                    blocked_phrases.append(phrase)
+            phrase = phrase.rstrip('\r')
+            if phrase.strip():
+                blocked_phrases.append(phrase)
         return blocked_phrases
     else:
         return []
@@ -3454,7 +3452,7 @@ def actor_contains_blocked_words(actor: str):
     if blocked_words and blocked_words.strip() != '':
         for blocked_word in blocked_words.split('\n'):
             blocked_word = blocked_word.lower().strip()
-            if blocked_word in actor:
+            if blocked_word and blocked_word in actor:
                 return True
     return False
 
@@ -3466,7 +3464,7 @@ def actor_profile_contains_blocked_words(user: User) -> bool:
     if blocked_words and blocked_words.strip() != '':
         for blocked_word in blocked_words.split('\n'):
             blocked_word = blocked_word.lower().strip()
-            if user.about_html and blocked_word in user.about_html.lower():
+            if blocked_word and user.about_html and blocked_word in user.about_html.lower():
                 return True
     return False
 
