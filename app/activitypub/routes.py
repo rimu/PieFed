@@ -39,7 +39,8 @@ from app.utils import gibberish, get_setting, community_membership, ap_datetime,
     feed_membership, get_task_session, patch_db_session, \
     blocked_phrases, orjson_response, moderating_communities, joined_communities, moderating_communities_ids, \
     moderating_communities_ids_all_users, publish_sse_event, blocked_users, block_honey_pot, instance_allowed, \
-    requestor_domain, markdown_to_html, allowlist_html, blocklist_membership, activity_is_type
+    requestor_domain, markdown_to_html, allowlist_html, blocklist_membership, activity_is_type, blocked_instances, \
+    in_sorted_list
 
 
 @bp.route('/testredis')
@@ -2590,8 +2591,9 @@ def process_upvote(user, store_ap_json, request_json, announced):
     if liked is None:
         log_incoming_ap(id, APLOG_LIKE, APLOG_FAILURE, saved_json, 'Unfound object ' + ap_id)
         return
-    if can_upvote(user, liked.community) and not instance_banned(user.instance.domain):
-        if isinstance(liked, (Post, PostReply)) and user.id not in blocked_users(liked.author.id) and \
+    if can_upvote(user, liked.community) and not instance_banned(user.instance.domain) and \
+            not (liked.author.is_local() and user.instance_id in blocked_instances(liked.author.id)):
+        if isinstance(liked, (Post, PostReply)) and not in_sorted_list(blocked_users(liked.author.id), user.id) and \
                 votes_cast_today(user.id) <= current_app.config['VOTE_QUOTA']:
             liked.vote(user, 'upvote', emoji)
             log_incoming_ap(id, APLOG_LIKE, APLOG_SUCCESS, saved_json)
@@ -2611,8 +2613,9 @@ def process_downvote(user, store_ap_json, request_json, announced):
     if liked is None:
         log_incoming_ap(id, APLOG_DISLIKE, APLOG_FAILURE, saved_json, 'Unfound object ' + ap_id)
         return
-    if can_downvote(user, liked.community) and not instance_banned(user.instance.domain):
-        if isinstance(liked, (Post, PostReply)) and user.id not in blocked_users(liked.author.id) and \
+    if can_downvote(user, liked.community) and not instance_banned(user.instance.domain) and \
+            not (liked.author.is_local() and user.instance_id in blocked_instances(liked.author.id)):
+        if isinstance(liked, (Post, PostReply)) and not in_sorted_list(blocked_users(liked.author.id), user.id) and \
                 votes_cast_today(user.id) <= current_app.config['VOTE_QUOTA']:
             liked.vote(user, 'downvote', None)
             log_incoming_ap(id, APLOG_DISLIKE, APLOG_SUCCESS, saved_json)
