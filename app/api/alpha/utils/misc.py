@@ -6,7 +6,7 @@ from flask import current_app, g
 from sqlalchemy import desc
 
 from app.activitypub.util import find_actor_or_create, remote_object_to_json, actor_json_to_model, \
-    find_community, create_resolved_object
+    find_community, create_resolved_object, find_microblogging_community
 from app.api.alpha.utils.community import get_community_list
 from app.api.alpha.utils.post import get_post_list
 from app.api.alpha.utils.user import get_user_list
@@ -409,6 +409,9 @@ def get_resolve_object(auth, data, user_id=None, recursive=False):
                 object = get_resolve_object(None, {"q": ap_json['inReplyTo']}, user_id, True)
                 if object:
                     community = object.community
+
+        if not community and ap_json['type'] == 'Note':
+            community = find_microblogging_community()
 
         if not community:
             raise Exception('No object found.')
