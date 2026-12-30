@@ -28,6 +28,7 @@
             </table>
         </div>
 
+        {% if current_user.is_authenticated and current_user.trustworthy() %}
         <h3>{{ _('Spam filter') }}</h3>
         <div class="table-responsive-sm mb-4">
             <table class="table table-striped">
@@ -49,6 +50,7 @@
                 </tr>
             </table>
         </div>
+        {% endif %}
 
         <h2>{{ _('Blocks') }}</h2>
         <p>{{ _('These pages show what is blocked, hidden or moderated on this instance.') }}</p>
@@ -146,14 +148,6 @@
                 <tr>
                     <td>{{ _('NSFW and NSFL content hidden in these countries') }}</td>
                     <td>{{ nsfw_restricted_countries | join(', ') if nsfw_restricted_countries else _('None') }}</td>
-                </tr>
-                <tr>
-                    <td>{{ _('Reputation lowered for images matching the 4chan filter') }}</td>
-                    <td>{{ _('Feature removed in Aug 2026') }}</td>
-                </tr>
-                <tr>
-                    <td>{{ _('Comments with an em dash from new accounts are reported automatically') }}</td>
-                    <td>{{ _('Yes') if em_dash_reports else _('No') }}</td>
                 </tr>
                 <tr>
                     <td>{{ _('Registration mode') }}</td>

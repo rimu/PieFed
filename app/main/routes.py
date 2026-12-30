@@ -1488,7 +1488,6 @@ def transparency():
                                    nsfw_allowed=site.enable_nsfw,
                                    nsfl_allowed=site.enable_nsfl,
                                    nsfw_restricted_countries=country_list(get_setting('nsfw_country_restriction', '')),
-                                   em_dash_reports=get_setting('enable_report_em_dash_replies', True),
                                    signup_ignored_countries=country_list(get_setting('auto_decline_countries', '')),
                                    community_creation_admin_only=site.community_creation_admin_only,
                                    public_modlog=get_setting('public_modlog', False),
