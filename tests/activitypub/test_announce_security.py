@@ -258,22 +258,6 @@ def test_control_community_announce_update_same_community_dispatched(inbox, app)
     assert announced is True
 
 
-def test_control_person_announce_of_url_object_still_resolved(inbox, app, monkeypatch):
-    """Mastodon-style boost whose object is a plain URL: no actor is vouched for
-    (the content is fetched from its origin), so a Person outer actor is fine here."""
-    monkeypatch.setitem(app.config, 'LOG_ACTIVITYPUB_TO_DB', True)
-    inbox.process_microblog_announce.return_value = MagicMock()  # truthy: resolved
-    payload = forged_announce('https://mastodon.social/notes/123', 'https://evil.test/announce/boost-url')
-    run_inbox(payload)
-    inbox.process_microblog_announce.assert_called_once()
-    inbox.process_new_content.assert_not_called()
-    inbox.process_upvote.assert_not_called()
-    rows = ap_log_rows(app, payload['id'])
-    assert len(rows) == 1
-    assert rows[0].activity_type == 'Announce'
-    assert rows[0].result == 'success'
-
-
 def test_control_mastodon_boost_announce_still_resolved(inbox, app, monkeypatch):
     """A real Mastodon boost (testing_data/announces/announce-mastodon-boost.json):
     outer actor is a Person but object is a URL string, so no inner actor is

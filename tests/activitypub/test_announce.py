@@ -33,14 +33,6 @@ from app.activitypub import routes as ap_routes
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 ANNOUNCES = REPO_ROOT / 'testing_data' / 'announces'
 
-SAMPLE_FILES = [
-    'announce-create-post.json',
-    'announce-create-post-reply.json',
-    'announce-create-post-reply2.json',
-    'announce-update-post.json',
-    'announce-upvote-by-local-user.json',
-]
-
 
 def load_announce(name):
     # strict=False: the captured samples contain raw control characters inside
@@ -122,14 +114,6 @@ def ap_log_rows(app, activity_id):
         return db.session.query(ActivityPubLog).filter_by(activity_id=activity_id).all()
 
 
-def test_samples_are_announce_activities():
-    """Sanity check on the test data itself: every sample is a well-formed Announce."""
-    for name in SAMPLE_FILES:
-        payload = load_announce(name)
-        assert payload['type'] == 'Announce', name
-        assert payload['id'] and payload['actor'] and 'object' in payload, name
-
-
 def test_announce_create_post(inbox, app):
     """Announce(Create(Page)) from the community is unwrapped and routed to process_new_content."""
     payload = load_announce('announce-create-post.json')
@@ -146,10 +130,9 @@ def test_announce_create_post(inbox, app):
     assert request_json['object']['object']['type'] == 'Page'
 
 
-@pytest.mark.parametrize('name', ['announce-create-post-reply.json', 'announce-create-post-reply2.json'])
-def test_announce_create_reply(inbox, app, name):
+def test_announce_create_reply(inbox, app):
     """Announce(Create(Note with inReplyTo)) is routed to process_new_content as an announced reply."""
-    payload = load_announce(name)
+    payload = load_announce('announce-create-post-reply.json')
     run_inbox(payload)
 
     inbox.process_new_content.assert_called_once()

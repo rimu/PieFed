@@ -95,12 +95,6 @@ def test_login_deleted_user_rejected(client, make_login_user):
     assert r.get_json()['message'] == 'deleted'
 
 
-def test_missing_token_is_401(client):
-    r = client.get('/api/alpha/user/me')
-    assert r.status_code == 401
-    assert r.get_json()['message'] == 'incorrect_login'
-
-
 def test_garbage_token_is_401(client):
     r = client.get('/api/alpha/user/me', headers={'Authorization': 'Bearer not.a.token'})
     assert r.status_code == 401

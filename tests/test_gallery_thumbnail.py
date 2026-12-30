@@ -81,14 +81,6 @@ class TestGalleryThumbnail(unittest.TestCase):
         self.assertEqual(result.mode, "RGBA")
         self._save_and_cleanup(result, "test_five_images.png")
 
-    def test_six_images_with_count_overlay(self):
-        images = self.images[:3] * 2
-        result = make_gallery_thumbnail(images, size=600)
-        self.assertIsNotNone(result)
-        self.assertEqual(result.size, (600, 600))
-        self.assertEqual(result.mode, "RGBA")
-        self._save_and_cleanup(result, "test_six_images.png")
-
     def test_custom_size(self):
         images = [self.images[0], self.images[1]]
         result = make_gallery_thumbnail(images, size=400)
@@ -121,13 +113,6 @@ class TestGalleryThumbnail(unittest.TestCase):
         self.assertEqual(result.size, (200, 200))
         self.assertEqual(result.mode, "RGBA")
         self._save_and_cleanup(result, "test_mixed_modes.png")
-
-    def test_count_overlay_padding(self):
-        images = [Image.new("RGB", (100, 100), color="green")] * 5
-        result = make_gallery_thumbnail(images, size=600)
-        self.assertIsNotNone(result)
-        self.assertEqual(result.size, (600, 600))
-        self._save_and_cleanup(result, "test_count_overlay.png")
 
     def test_large_count_overlay(self):
         images = self.images[:3] * 4

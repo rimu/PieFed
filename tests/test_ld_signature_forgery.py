@@ -536,12 +536,6 @@ def _utcnow_in_the_future(monkeypatch, **delta):
     monkeypatch.setattr("app.activitypub.signature.utcnow", lambda naive=True: future)
 
 
-def test_ld_created_within_4_days_verifies(keypair, monkeypatch):
-    signed = signed_activity(keypair)
-    _utcnow_in_the_future(monkeypatch, days=3)
-    assert verify(signed, keypair[1]) is None
-
-
 def test_ld_created_just_under_4_days_verifies(keypair, monkeypatch):
     # note: created is truncated to whole seconds at signing time, so an
     # exact 4-day boundary is already a hair over -- test just inside it

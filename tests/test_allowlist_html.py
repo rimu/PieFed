@@ -254,27 +254,17 @@ class TestAllowlistHtml(unittest.TestCase):
         result = tag_link_to_href(text, server_name_override="instance.tld")
         self.assertEqual(result, correct_html)
 
-    def test_enhanced_image_width_attribute(self):
-        """Test that width attribute on img tag is preserved"""
-        html = '<img src="cat.jpg" alt="Cat" width="200px"/>'
-        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
-        self.assertIn('width="200px"', result)
-        self.assertIn('src="cat.jpg"', result)
-        self.assertIn('alt="Cat"', result)
-
-    def test_enhanced_image_height_attribute(self):
-        """Test that height attribute on img tag is preserved"""
-        html = '<img src="cat.jpg" alt="Cat" height="150px"/>'
-        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
-        self.assertIn('height="150px"', result)
-        self.assertIn('src="cat.jpg"', result)
-
-    def test_enhanced_image_align_attribute(self):
-        """Test that align attribute on img tag is preserved"""
-        html = '<img src="cat.jpg" alt="Cat" align="left"/>'
-        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
-        self.assertIn('align="left"', result)
-        self.assertIn('src="cat.jpg"', result)
+    def test_enhanced_image_solo_attributes(self):
+        """Test that individual enhanced image attributes are preserved"""
+        cases = [
+            ('height', '<img src="cat.jpg" alt="Cat" height="150px"/>', 'height="150px"'),
+            ('align', '<img src="cat.jpg" alt="Cat" align="left"/>', 'align="left"'),
+        ]
+        for attribute, html, expected in cases:
+            with self.subTest(attribute=attribute):
+                result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
+                self.assertIn(expected, result)
+                self.assertIn('src="cat.jpg"', result)
 
     def test_enhanced_image_all_attributes(self):
         """Test that all enhanced image attributes are preserved"""

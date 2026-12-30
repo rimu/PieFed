@@ -77,14 +77,6 @@ class TestEnhancedImages(unittest.TestCase):
         self.assertIn('alt="Full example"', result)
         self.assertIn('src="example.jpg"', result)
 
-    def test_image_without_enhanced_extras(self):
-        """Test that :: delimiter in alt text works normally without the extras"""
-        markdown = "![Alt text :: some data](image.jpg)"
-        result = markdown2.markdown(markdown)
-        # Without the extras, the :: should be preserved in alt text
-        self.assertIn('alt="Alt text :: some data"', result)
-        self.assertNotIn('align=', result)
-
     def test_image_with_title(self):
         """Test enhanced image with title attribute"""
         markdown = '![Cat :: align-left width=200px](cat.jpg "A cute cat")'

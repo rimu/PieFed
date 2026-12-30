@@ -21,7 +21,11 @@ def test_get_community_by_name(client, make_community):
 def test_get_community_missing_params(client):
     r = client.get('/api/alpha/community')
     assert r.status_code == 400
-    assert r.get_json()['message'] == 'id or name required'
+    assert r.is_json
+    body = r.get_json()
+    assert body['code'] == 400
+    assert body['message'] == 'id or name required'
+    assert 'status' in body
 
 
 def test_get_community_subscribed_status(client, app, auth_headers, user_id, make_community):

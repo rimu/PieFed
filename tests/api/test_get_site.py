@@ -43,14 +43,3 @@ def test_user_me_authenticated(client, auth_headers):
 def test_unknown_route_404(client):
     r = client.get('/api/alpha/does_not_exist')
     assert r.status_code == 404
-
-
-def test_missing_params_error_envelope(client):
-    # /community requires id or name; with neither the route must fail with
-    # the standard JSON error shape, not an HTML error page
-    r = client.get('/api/alpha/community')
-    assert r.status_code == 400
-    assert r.is_json
-    body = r.get_json()
-    assert body['code'] == 400
-    assert 'message' in body and 'status' in body

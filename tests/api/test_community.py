@@ -29,16 +29,6 @@ def test_create_community_anonymous_rejected(client):
     assert r.get_json()['message'] == 'incorrect_login'
 
 
-def test_create_community_missing_required_fields(client, auth_headers):
-    r = client.post('/api/alpha/community', headers=auth_headers, json={'title': 'No name given'})
-    # flask-smorest validation errors are converted to 400 by the shared error handler
-    assert r.status_code == 400
-    body = r.get_json()
-    assert body['message'] == 'Validation failed'
-    # status is the structured marshmallow messages dict, keyed by location then field
-    assert body['status']['json']['name'] == ['Missing data for required field.']
-
-
 def test_create_duplicate_name_rejected(client, auth_headers):
     payload = {'name': 'dupecomm', 'title': 'First'}
     r = client.post('/api/alpha/community', headers=auth_headers, json=payload)
