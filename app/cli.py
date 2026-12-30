@@ -1072,7 +1072,7 @@ def register(app):
                         post.scheduled_for = None
                         post.posted_at = utcnow()
                         post.edited_at = None
-                        post.title = render_from_tpl(post.title)
+                        post.title = render_from_tpl(post.title, post.timezone)
                         if post.type == POST_TYPE_POLL:
                             poll = Poll.query.get(post.id)
                             time_difference = poll.end_poll - post.created_at
@@ -1106,7 +1106,7 @@ def register(app):
                         scheduled_post.last_active = None
                         scheduled_post.ip = None
                         scheduled_post.status = POST_STATUS_PUBLISHED
-                        scheduled_post.title = render_from_tpl(scheduled_post.title)
+                        scheduled_post.title = render_from_tpl(scheduled_post.title, scheduled_post.timezone)
                         scheduled_post.flair = post.flair
                         scheduled_post.tags = post.tags
                         db.session.add(scheduled_post)

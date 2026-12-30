@@ -21,7 +21,7 @@ from json import JSONDecodeError
 from time import sleep
 from typing import List, Tuple, Optional
 from urllib.parse import urlparse, parse_qs, urlencode, urlsplit, urljoin
-from zoneinfo import available_timezones
+from zoneinfo import available_timezones, ZoneInfo
 import socket
 import os
 import ipaddress
@@ -4693,12 +4693,14 @@ def safe_order_by(sort_param: str, model, allowed_fields: set):
 
 
 
-def render_from_tpl(tpl: str) -> str:
+def render_from_tpl(tpl: str, timezone: Optional[str] = None) -> str:
     """
     Replace tags in `template` like {% week %}, {%day%}, {% month %}, {%year%}
-    with the corresponding values.
+    with the corresponding values in the supplied timezone.
     """
-    date = utcnow()
+    date = utcnow(naive=False)
+    if timezone:
+        date = date.astimezone(ZoneInfo(timezone))
 
     # Words to replace
     replacements = {
