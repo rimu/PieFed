@@ -153,24 +153,17 @@ def search_for_user(address: str, allow_fetch: bool = True):
             if 'rel' in links and links['rel'] == 'self':  # this contains the URL of the activitypub profile
                 type = links['type'] if 'type' in links else 'application/activity+json'
                 # retrieve the activitypub profile
-                for attempt in [1,2]:
-                    try:
-                        object_request = get_request(links['href'], headers={'Accept': type})
-                    except httpx.HTTPError:
-                        if attempt == 1:
-                            time.sleep(3 + random.randrange(3))
-                        else:
-                            return None
-                if object_request.status_code == 401:
+                object_request = None
+                try:
+                    object_request = get_request(links['href'], headers={'Accept': type})
+                except httpx.HTTPError:
+                    return None
+                if object_request and object_request.status_code == 401:
                     site = db.session.query(Site).get(1)
-                    for attempt in [1,2]:
-                        try:
-                            object_request = signed_get_request(links['href'], site.private_key, f"{current_app.config['SERVER_URL']}/actor#main-key")
-                        except httpx.HTTPError:
-                            if attempt == 1:
-                                time.sleep(3)
-                            else:
-                                return None
+                    try:
+                        object_request = signed_get_request(links['href'], site.private_key, f"{current_app.config['SERVER_URL']}/actor#main-key")
+                    except httpx.HTTPError:
+                        return None
                 if object_request.status_code == 200:
                     try:
                         object = object_request.json()

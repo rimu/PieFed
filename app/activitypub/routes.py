@@ -1308,8 +1308,10 @@ def process_inbox_request(request_json, store_ap_json):
                             post = Post.get_by_ap_id(core_activity['object']['id'])
                             if post:
                                 if user.id == post.user_id:
-                                    update_post_from_activity(post, request_json)
-                                    log_incoming_ap(id, APLOG_UPDATE, APLOG_SUCCESS, saved_json)
+                                    if update_post_from_activity(post, request_json):
+                                        log_incoming_ap(id, APLOG_UPDATE, APLOG_SUCCESS, saved_json)
+                                    else:
+                                        log_incoming_ap(id, APLOG_UPDATE, APLOG_FAILURE, saved_json, 'Error during update')
                                     return
                                 else:
                                     log_incoming_ap(id, APLOG_UPDATE, APLOG_FAILURE, saved_json, 'Edit attempt denied')
@@ -2485,10 +2487,12 @@ def process_new_content(user, community, store_ap_json, request_json, announced)
                 log_incoming_ap(id, APLOG_CREATE, APLOG_FAILURE, saved_json, 'Create processed after Update')
                 return
             if user.id == post.user_id or post.community.is_moderator(user) or post.community.is_instance_admin(user):
-                update_post_from_activity(post, activity_json)
-                log_incoming_ap(id, APLOG_UPDATE, APLOG_SUCCESS, saved_json)
-                if not announced:
-                    announce_activity_to_followers(post.community, post.author, request_json)
+                if update_post_from_activity(post, activity_json):
+                    log_incoming_ap(id, APLOG_UPDATE, APLOG_SUCCESS, saved_json)
+                    if not announced:
+                        announce_activity_to_followers(post.community, post.author, request_json)
+                else:
+                    log_incoming_ap(id, APLOG_UPDATE, APLOG_FAILURE, saved_json, 'error during update')
                 return
             else:
                 log_incoming_ap(id, APLOG_UPDATE, APLOG_FAILURE, saved_json, 'Edit attempt denied')

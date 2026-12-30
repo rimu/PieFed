@@ -622,11 +622,7 @@ def refresh_user_profile_task(user_id):
                 try:
                     actor_data = get_request(user.ap_public_url, headers={'Accept': 'application/activity+json'})
                 except httpx.HTTPError:
-                    time.sleep(randint(3, 10))
-                    try:
-                        actor_data = get_request(user.ap_public_url, headers={'Accept': 'application/activity+json'})
-                    except httpx.HTTPError:
-                        return
+                    return
                 except:
                     try:
                         site = session.query(Site).get(1)
@@ -765,11 +761,7 @@ def refresh_community_profile_task(community_id, activity_json):
                     try:
                         actor_data = get_request(community.ap_public_url, headers={'Accept': 'application/activity+json'})
                     except httpx.HTTPError:
-                        time.sleep(randint(3, 10))
-                        try:
-                            actor_data = get_request(community.ap_public_url, headers={'Accept': 'application/activity+json'})
-                        except Exception:
-                            return
+                        return
                     if actor_data.status_code == 200:
                         activity_json = actor_data.json()
                         actor_data.close()
@@ -987,11 +979,7 @@ def refresh_feed_profile_task(feed_id):
                 try:
                     actor_data = get_request(feed.ap_public_url, headers={'Accept': 'application/activity+json'})
                 except httpx.HTTPError:
-                    time.sleep(randint(3, 10))
-                    try:
-                        actor_data = get_request(feed.ap_public_url, headers={'Accept': 'application/activity+json'})
-                    except Exception:
-                        return
+                    return
                 if actor_data.status_code == 200:
                     activity_json = actor_data.json()
                     actor_data.close()
@@ -3005,7 +2993,7 @@ def update_post_reply_from_activity(reply: PostReply, request_json: dict):
         db.session.commit()
 
 
-def update_post_from_activity(post: Post, request_json: dict):
+def update_post_from_activity(post: Post, request_json: dict) -> bool:
     try:
         from app import redis_client
         with redis_client.lock(f"lock:post:{post.id}", timeout=120, blocking_timeout=60):
@@ -3136,23 +3124,25 @@ def update_post_from_activity(post: Post, request_json: dict):
                         try:
                             object_request = get_request(request_json['object'][endpoint], headers={'Accept': 'application/activity+json'})
                         except httpx.HTTPError:
-                            time.sleep(3)
-                            try:
-                                object_request = get_request(request_json['object'][endpoint], headers={'Accept': 'application/activity+json'})
-                            except httpx.HTTPError:
-                                object_request = None
+                            object_request = None
                         if object_request and object_request.status_code == 200:
                             try:
                                 object = object_request.json()
                             except:
-                                object_request.close()
                                 object = None
-                            object_request.close()
+                            finally:
+                                object_request.close()
                             if object and 'totalItems' in object:
                                 if endpoint == 'likes':
                                     upvotes += object['totalItems']
                                 if endpoint == 'dislikes':
                                     downvotes += object['totalItems']
+                            else:
+                                return False
+                        else:
+                            if object_request:
+                                object_request.close()
+                            return False
 
                 multiplier = 1.0
                 post.up_votes = upvotes * multiplier
@@ -3162,7 +3152,7 @@ def update_post_from_activity(post: Post, request_json: dict):
                 post.ranking_scaled = int(post.ranking + post.community.scale_by())
                 # return now for PeerTube, otherwise rest of this function breaks the post
                 db.session.commit()
-                return
+                return True
 
             if request_json['object']['type'] == 'Question':
                 # an Update is probably just informing us of new totals, but it could be an Edit to the Poll itself (totalItems for all choices will be 0)
@@ -3173,7 +3163,7 @@ def update_post_from_activity(post: Post, request_json: dict):
                     votes = request_json['object']['anyOf']
                     mode = 'multiple'
                 else:
-                    return
+                    return False
 
                 total_vote_count = 0
                 for vote in votes:
@@ -3190,7 +3180,7 @@ def update_post_from_activity(post: Post, request_json: dict):
                     poll = Poll.query.filter_by(post_id=post.id).first()
                     if poll:
                         if not 'endTime' in request_json['object']:
-                            return
+                            return False
                         poll.end_poll = request_json['object']['endTime']
                         poll.mode = mode
 
@@ -3204,7 +3194,7 @@ def update_post_from_activity(post: Post, request_json: dict):
                             db.session.add(new_choice)
                             i += 1
                         db.session.commit()
-                    return
+                    return True
 
                 # totals Update
                 for vote in votes:
@@ -3213,7 +3203,7 @@ def update_post_from_activity(post: Post, request_json: dict):
                         choice.num_votes = vote['replies']['totalItems']
                 db.session.commit()
                 # no URLs in Polls to worry about, so return now
-                return
+                return True
 
             old_db_entry_to_delete = None
 
@@ -3289,7 +3279,7 @@ def update_post_from_activity(post: Post, request_json: dict):
                 new_domain = domain_from_url(new_url)
                 if new_domain.banned:
                     db.session.commit()
-                    return  # reject change to url if new domain is banned
+                    return False  # reject change to url if new domain is banned
             if old_url != new_url:
                 if post.image:
                     post.image.delete_from_disk()
@@ -3380,6 +3370,7 @@ def update_post_from_activity(post: Post, request_json: dict):
             if old_db_entry_to_delete:
                 File.query.filter_by(id=old_db_entry_to_delete).delete()
                 db.session.commit()
+        return True
     except LockNotOwnedError:
         pass
 
@@ -3826,11 +3817,7 @@ def remote_object_to_json(uri):
     try:
         object_request = get_request(uri, headers={'Accept': 'application/activity+json'})
     except httpx.HTTPError:
-        time.sleep(3)
-        try:
-            object_request = get_request(uri, headers={'Accept': 'application/activity+json'})
-        except httpx.HTTPError:
-            return None
+        return None
     if object_request.status_code == 200:
         try:
             object = object_request.json()
@@ -4102,11 +4089,7 @@ def verify_object_from_source(request_json):
     try:
         object_request = get_request(uri, headers={'Accept': 'application/activity+json'})
     except httpx.HTTPError:
-        time.sleep(3)
-        try:
-            object_request = get_request(uri, headers={'Accept': 'application/activity+json'})
-        except httpx.HTTPError:
-            return None
+        return None
     if object_request.status_code == 200:
         try:
             object = object_request.json()

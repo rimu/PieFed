@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import time
 from datetime import timedelta
-from random import randint
 
 import httpx
 from flask import current_app
@@ -145,62 +143,44 @@ def schedule_actor_refresh(actor, override=False):
                 sync_remote_blocklist(actor.id)
 
 
-def fetch_remote_actor_data(url: str, retry_count=1):
-    """Fetch actor data with retry logic."""
-    for attempt in range(retry_count + 1):
-        response = None
-        try:
-            response = get_request(url, headers={'Accept': 'application/activity+json'})
-            if response.status_code == 200:
-                try:
-                    return response.json()
-                except ValueError:
-                    return None
-
-            elif response.status_code == 401:
-                signed_response = None
-                try:
-                    site = db.session.query(Site).get(1)
-                    signed_response = signed_get_request(url, site.private_key, f"{current_app.config['SERVER_URL']}/actor#main-key")
-                    try:
-                        return signed_response.json()
-                    except ValueError:
-                        return None
-                except Exception:
-                    return None
-                finally:
-                    if signed_response is not None:
-                        signed_response.close()
-
-            elif response.status_code in (429, 502, 503, 504):
-                # Retryable server errors
-                if attempt < retry_count:
-                    time.sleep(randint(3, 10))
-                    continue
-                else:
-                    return None
-
-            # Any other status code → give up
-            return None
-
-        # These exceptions usually mean "server is overloaded", so retry
-        except (httpx.ReadTimeout, httpx.ConnectTimeout, httpx.WriteTimeout, httpx.ReadError, httpx.RemoteProtocolError):
-            if attempt < retry_count:
-                time.sleep(randint(3, 10))
-                continue
-            else:
+def fetch_remote_actor_data(url: str):
+    """Fetch actor data."""
+    response = None
+    try:
+        response = get_request(url, headers={'Accept': 'application/activity+json'})
+        if response.status_code == 200:
+            try:
+                return response.json()
+            except ValueError:
                 return None
 
-        except httpx.HTTPError:
-            # Non-retryable network issues (DNS fail, unreachable, SSL error, etc.)
-            return None
+        elif response.status_code == 401:
+            signed_response = None
+            try:
+                site = db.session.query(Site).get(1)
+                signed_response = signed_get_request(url, site.private_key, f"{current_app.config['SERVER_URL']}/actor#main-key")
+                try:
+                    return signed_response.json()
+                except ValueError:
+                    return None
+            except Exception:
+                return None
+            finally:
+                if signed_response is not None:
+                    signed_response.close()
 
-        finally:
-            if response is not None:
-                response.close()
+        # Any other status code → give up
+        return None
 
-    return None
+    except (httpx.ReadTimeout, httpx.ConnectTimeout, httpx.WriteTimeout, httpx.ReadError, httpx.RemoteProtocolError):
+        return None
 
+    except httpx.HTTPError:
+        return None
+
+    finally:
+        if response is not None:
+            response.close()
 
 
 def fetch_actor_from_webfinger(address: str, server: str):
@@ -209,12 +189,7 @@ def fetch_actor_from_webfinger(address: str, server: str):
         webfinger_data = get_request(f"https://{server}/.well-known/webfinger",
                                      params={'resource': f"acct:{address}@{server}"})
     except httpx.HTTPError:
-        time.sleep(randint(3, 10))
-        try:
-            webfinger_data = get_request(f"https://{server}/.well-known/webfinger",
-                                         params={'resource': f"acct:{address}@{server}"})
-        except Exception:
-            return None
+        return None
 
     content_type = webfinger_data.headers.get('Content-Type', '').lower()
 
@@ -228,11 +203,7 @@ def fetch_actor_from_webfinger(address: str, server: str):
                 try:
                     actor_data = get_request(link['href'], headers={'Accept': type_header})
                 except httpx.HTTPError:
-                    time.sleep(randint(3, 10))
-                    try:
-                        actor_data = get_request(link['href'], headers={'Accept': type_header})
-                    except Exception:
-                        return None
+                    return None
 
                 if actor_data.status_code == 200:
                     try:
