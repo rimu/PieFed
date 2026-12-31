@@ -226,6 +226,7 @@
             {% if post.status == 0 and current_user.get_id() in admin_ids -%}
                 <div>
                     <a href="#" class="btn btn-sm btn-primary" hx-post="{{ '/post/' + post.id|string + '/approve' }}" hx-target="this" hx-swap="outerHTML">{{ _('Approve') }}</a>
+                    <a href="#" class="btn btn-sm btn-primary confirm_first send_post" data-url="/u/{{ post.author.link() }}/ban_for_spam">{{ _('Ban for spam') }}</a>
                 </div>
             {% endif -%}
             <div class="dropdown" id="post_options_dropdown_{{ post.id }}">

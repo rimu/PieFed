@@ -916,6 +916,35 @@ def ban_profile(actor):
         abort(401)
 
 
+@bp.route('/u/<actor>/ban_for_spam', methods=['POST'])
+@login_required
+def ban_profile_for_spam(actor):
+    if not (user_access('ban users', current_user.id) or user_access('manage users', current_user.id)):
+        abort(401)
+
+    actor = actor.strip()
+    if '@' in actor:
+        user = find_actor_or_create(actor, create_if_not_found=False)
+    else:
+        user = find_actor_or_create(f'{current_app.config["SERVER_URL"]}/u/{actor}', create_if_not_found=False)
+    if user is None:
+        abort(404)
+
+    if user.id == current_user.id:
+        flash(_('You cannot ban yourself.'), 'error')
+    else:
+        form = BanUserForm()
+        form.person_id = user.id
+        form.reason.data = _('Spam')
+        form.ip_address.data = user.ip_address is not None and user.ip_address != ''
+        form.purge.data = user_access('manage users', current_user.id)
+        form.flush.data = False
+        ban_user(form, SRC_WEB, None)
+
+    goto = request.args.get('redirect') if 'redirect' in request.args else f'/u/{actor}'
+    return redirect(goto)
+
+
 @bp.route('/u/<actor>/unban', methods=['POST'])
 @login_required
 def unban_profile(actor):
