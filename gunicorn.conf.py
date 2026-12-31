@@ -38,6 +38,6 @@ if 'PROMETHEUS_MULTIPROC_DIR' not in os.environ:
 
 
 def child_exit(server, worker):
-    # remove the dead worker's in-progress gauge file, for metrics.
-    from prometheus_client.multiprocess import mark_process_dead    # normally we put imports at the top of the file but this one must be inside this function so that PROMETHEUS_MULTIPROC_DIR is set before the import happens
-    mark_process_dead(worker.pid)
+    # Import here so PROMETHEUS_MULTIPROC_DIR is set before prometheus_client loads.
+    from app.metrics.util import compact_worker_metrics
+    compact_worker_metrics(worker.pid)

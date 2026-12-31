@@ -14,6 +14,7 @@ from app import cache, celery
 from app.constants import VERSION
 from app.metrics import bp
 from app.utils import ip_address
+from app.metrics.util import multiprocess_lock
 
 REQUESTS_TOTAL = Counter('piefed_http_requests_total', 'Total HTTP requests', ['method', 'path', 'status'])
 REQUEST_DURATION = Histogram('piefed_http_request_duration_seconds', 'HTTP request latency', ['method', 'path'])
@@ -253,7 +254,8 @@ def metrics():
         # per-worker files so counters/histograms are summed instead of sampled per worker
         mp_registry = CollectorRegistry()
         MultiProcessCollector(mp_registry)
-        parts.append(generate_latest(mp_registry))
+        with multiprocess_lock(os.environ['PROMETHEUS_MULTIPROC_DIR']):
+            parts.append(generate_latest(mp_registry))
     else:
         parts.append(generate_latest(REGISTRY))
     parts.append(generate_latest(CUSTOM_REGISTRY))
